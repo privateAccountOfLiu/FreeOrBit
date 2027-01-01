@@ -478,10 +478,9 @@ fn within_bounds(
     minimum: Option<NumericBound>,
     maximum: Option<NumericBound>,
 ) -> bool {
-    !minimum.is_some_and(|bound| value.partial_cmp_same_variant(bound) == Some(CmpOrdering::Less))
-        && !maximum.is_some_and(|bound| {
-            value.partial_cmp_same_variant(bound) == Some(CmpOrdering::Greater)
-        })
+    minimum.is_none_or(|bound| value.partial_cmp_same_variant(bound) != Some(CmpOrdering::Less))
+        && maximum
+            .is_none_or(|bound| value.partial_cmp_same_variant(bound) != Some(CmpOrdering::Greater))
 }
 
 fn finished(matches: Vec<NumericMatch>, truncated: bool, cancelled: bool) -> NumericSearchResult {

@@ -264,6 +264,6 @@ fn opaque_value(scopes: &[FieldBindings], value: &TemplateValueSource) -> bool {
                     .field
                     .as_deref()
                     .is_some_and(|id| opaque(scopes, id, &source.members))
-                || source.field.is_none() && !source.view_length && !source.cursor
+                || source.field.is_none() && !source.view_length
         })
 }
