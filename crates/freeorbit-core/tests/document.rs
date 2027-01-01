@@ -352,3 +352,48 @@ fn deterministic_edit_sequences_match_vec_model_with_undo_redo() {
     }
     assert!(!document.redo().unwrap());
 }
+
+#[test]
+fn export_cannot_clobber_sibling_files_or_replace_a_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("data.bin");
+    let tmp = dir.path().join(".data.bin.freeorbit.tmp");
+    let bak = dir.path().join(".data.bin.freeorbit.bak");
+    std::fs::write(&file, b"old").unwrap();
+    std::fs::write(&tmp, b"existing").unwrap();
+    std::fs::write(&bak, b"backup").unwrap();
+    let doc = Document::new(Arc::new(MemorySource::new(b"new".to_vec())));
+    doc.export_copy(&file).unwrap();
+    assert_eq!(std::fs::read(&tmp).unwrap(), b"existing");
+    assert_eq!(std::fs::read(&bak).unwrap(), b"backup");
+    assert_eq!(std::fs::read(&file).unwrap(), b"new");
+    let directory = dir.path().join("folder");
+    std::fs::create_dir(&directory).unwrap();
+    assert!(doc.export_copy(&directory).is_err());
+    assert!(directory.is_dir());
+}
+
+#[test]
+fn recovery_limits_include_both_sides_of_an_edit_after_undo() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut doc = Document::new(Arc::new(MemorySource::new(b"abcd".to_vec())));
+    doc.replace(0, 2, b"hello").unwrap();
+    assert!(matches!(
+        doc.recovery_edits(0, 7),
+        Err(DocumentError::OverlayLimit)
+    ));
+    assert!(matches!(
+        doc.recovery_edits(1, 6),
+        Err(DocumentError::OverlayLimit)
+    ));
+    assert_eq!(doc.recovery_edits(1, 7).unwrap().len(), 1);
+    doc.save_as(dir.path().join("test.bin")).unwrap();
+    doc.undo().unwrap();
+    assert!(matches!(
+        doc.recovery_edits(1, 6),
+        Err(DocumentError::OverlayLimit)
+    ));
+    let inverse = doc.recovery_edits(1, 7).unwrap();
+    assert_eq!(inverse[0].expected, b"hello");
+    assert_eq!(inverse[0].replacement, b"ab");
+}

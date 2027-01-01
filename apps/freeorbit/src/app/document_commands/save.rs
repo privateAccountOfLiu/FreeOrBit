@@ -23,6 +23,8 @@ impl FreeOrBitApp {
                         result.path.display()
                     ));
                 } else {
+                    self.recents.touch(&result.path);
+                    self.persistence_coordinator.mark_settings();
                     self.error = None;
                 }
                 true

@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 pub(in crate::app) struct PersistenceCoordinator {
     settings_dirty: bool,
+    settings_retry_after: Option<Instant>,
     workspace_enabled: bool,
     workspace_dirty: bool,
     workspace_last_save: Instant,
@@ -12,6 +13,7 @@ impl Default for PersistenceCoordinator {
     fn default() -> Self {
         Self {
             settings_dirty: false,
+            settings_retry_after: None,
             workspace_enabled: true,
             workspace_dirty: true,
             workspace_last_save: Instant::now(),
@@ -28,9 +30,11 @@ impl PersistenceCoordinator {
         self.workspace_dirty = true;
     }
 
-    #[cfg(test)]
     pub(in crate::app) fn settings_dirty(&self) -> bool {
         self.settings_dirty
+            && self
+                .settings_retry_after
+                .is_none_or(|time| Instant::now() >= time)
     }
 
     pub(in crate::app) fn workspace_restored(&mut self) {
@@ -48,15 +52,17 @@ impl PersistenceCoordinator {
     }
 
     pub(in crate::app) fn persist_settings(&mut self, settings: &Settings) -> Option<String> {
-        if !self.settings_dirty {
+        if !self.settings_dirty() {
             return None;
         }
+        self.settings_retry_after = Some(Instant::now() + Duration::from_secs(10));
         let Some(path) = persistence::settings_path() else {
             return Some("Settings: LOCALAPPDATA is unavailable".to_owned());
         };
         match persistence::save(&path, settings) {
             Ok(()) => {
                 self.settings_dirty = false;
+                self.settings_retry_after = None;
                 None
             }
             Err(error) => Some(format!("Settings: {error}")),
@@ -74,6 +80,8 @@ impl PersistenceCoordinator {
         &mut self,
         workspace: Result<Workspace, String>,
     ) -> Option<String> {
+        // A failed snapshot (e.g. an oversized edit) must not be rebuilt every frame.
+        self.workspace_last_save = Instant::now();
         let Some(path) = persistence::workspace_path() else {
             return Some("Workspace: LOCALAPPDATA is unavailable".to_owned());
         };
@@ -97,6 +105,16 @@ mod tests {
         let coordinator = PersistenceCoordinator::default();
         assert!(!coordinator.workspace_due(false));
         assert!(coordinator.workspace_due(true));
+    }
+
+    #[test]
+    fn failed_autosave_waits_before_retrying_without_blocking_forced_saves() {
+        let mut c = PersistenceCoordinator::default();
+        c.workspace_last_save -= Duration::from_secs(11);
+        assert!(c.workspace_due(false));
+        assert!(c.persist_workspace(Err("too large".into())).is_some());
+        assert!(!c.workspace_due(false));
+        assert!(c.workspace_due(true));
     }
 
     #[test]

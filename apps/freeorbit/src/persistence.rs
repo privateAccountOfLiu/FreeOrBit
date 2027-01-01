@@ -155,15 +155,8 @@ pub fn load(path: &Path) -> Result<Settings, String> {
 }
 
 pub fn save(path: &Path, settings: &Settings) -> Result<(), String> {
-    let parent = path.parent().ok_or("settings path has no parent")?;
-    std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    let temporary = path.with_extension("json.tmp");
     let data = serde_json::to_vec_pretty(settings).map_err(|error| error.to_string())?;
-    std::fs::write(&temporary, data).map_err(|error| error.to_string())?;
-    if path.exists() {
-        std::fs::remove_file(path).map_err(|error| error.to_string())?;
-    }
-    std::fs::rename(&temporary, path).map_err(|error| error.to_string())
+    atomic_replace(path, &data)
 }
 
 pub fn load_workspace(path: &Path) -> Result<Workspace, String> {
@@ -175,8 +168,20 @@ pub fn load_workspace(path: &Path) -> Result<Workspace, String> {
         return Err("workspace file exceeds 32 MiB".to_owned());
     }
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
-    let mut workspace: Workspace =
-        serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+    let mut workspace: Workspace = match serde_json::from_slice(&bytes) {
+        Ok(workspace) => workspace,
+        Err(original) => {
+            // Recover the documents independently if an older/newer panel ID
+            // prevents decoding only the dock. Still validate all other fields.
+            let mut value: serde_json::Value =
+                serde_json::from_slice(&bytes).map_err(|_| original.to_string())?;
+            if value.get("dock").is_none_or(serde_json::Value::is_null) {
+                return Err(original.to_string());
+            }
+            value["dock"] = serde_json::Value::Null;
+            serde_json::from_value(value).map_err(|_| original.to_string())?
+        }
+    };
     if workspace.version == 1 {
         // v1 had no dock tree; fall back to the layout preset at restore time.
         workspace.version = WORKSPACE_VERSION;
@@ -195,6 +200,9 @@ pub fn load_workspace(path: &Path) -> Result<Workspace, String> {
 }
 
 pub fn save_workspace(path: &Path, workspace: &Workspace) -> Result<(), String> {
+    if workspace.tabs.len() > 128 {
+        return Err("workspace exceeds 128 tabs".to_owned());
+    }
     // Unlaid-out dock nodes carry non-finite rects that serde_json cannot
     // round-trip; scrub a copy before serializing.
     let mut workspace = workspace.clone();
@@ -209,9 +217,12 @@ pub fn save_workspace(path: &Path, workspace: &Workspace) -> Result<(), String> 
 }
 
 pub fn quarantine_workspace(path: &Path) -> Result<PathBuf, String> {
-    let corrupt = path.with_extension("json.corrupt");
-    if corrupt.exists() {
-        std::fs::remove_file(&corrupt).map_err(|error| error.to_string())?;
+    // Never overwrite a previously quarantined recovery snapshot.
+    let mut corrupt = path.with_extension("json.corrupt");
+    let mut suffix = 0u64;
+    while corrupt.try_exists().map_err(|e| e.to_string())? {
+        suffix += 1;
+        corrupt = path.with_extension(format!("json.corrupt.{suffix}"));
     }
     std::fs::rename(path, &corrupt).map_err(|error| error.to_string())?;
     Ok(corrupt)
@@ -220,20 +231,13 @@ pub fn quarantine_workspace(path: &Path) -> Result<PathBuf, String> {
 fn atomic_replace(path: &Path, data: &[u8]) -> Result<(), String> {
     let parent = path.parent().ok_or("persistence path has no parent")?;
     std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    let temporary = path.with_extension("json.tmp");
-    let backup = path.with_extension("json.bak");
-    std::fs::write(&temporary, data).map_err(|error| error.to_string())?;
-    if path.exists() {
-        let _ = std::fs::remove_file(&backup);
-        std::fs::rename(path, &backup).map_err(|error| error.to_string())?;
-        if let Err(error) = std::fs::rename(&temporary, path) {
-            let _ = std::fs::rename(&backup, path);
-            return Err(error.to_string());
-        }
-        std::fs::remove_file(&backup).map_err(|error| error.to_string())?;
-    } else {
-        std::fs::rename(&temporary, path).map_err(|error| error.to_string())?;
-    }
+    // Unique names keep concurrent instances from writing through the same
+    // temporary file. Retain the old file until the new one is ready.
+    use std::io::Write;
+    let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    file.write_all(data).map_err(|e| e.to_string())?;
+    file.as_file().sync_all().map_err(|e| e.to_string())?;
+    file.persist(path).map_err(|e| e.error.to_string())?;
     Ok(())
 }
 
@@ -273,6 +277,21 @@ mod tests {
         save(&path, &settings).unwrap();
         assert_eq!(load(&path).unwrap(), settings);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn settings_and_workspace_writes_leave_unrelated_temporary_files_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("state.json");
+        let other = path.with_extension("json.tmp");
+        let backup = path.with_extension("json.bak");
+        std::fs::write(&other, b"other instance").unwrap();
+        std::fs::write(&backup, b"prior backup").unwrap();
+        save(&path, &Settings::default()).unwrap();
+        save_workspace(&path, &Workspace::default()).unwrap();
+        assert_eq!(load_workspace(&path).unwrap().version, WORKSPACE_VERSION);
+        assert_eq!(std::fs::read(other).unwrap(), b"other instance");
+        assert_eq!(std::fs::read(backup).unwrap(), b"prior backup");
     }
 
     #[test]
@@ -366,6 +385,45 @@ mod tests {
             .collect();
         assert_eq!(before, after);
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn unsupported_panel_keeps_documents_but_invalid_tab_data_is_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("work.json");
+        let tab = WorkspaceTab {
+            path: None,
+            file_length: None,
+            file_modified_unix_nanos: None,
+            name: "keep".into(),
+            cursor: 0,
+            selection_anchor: None,
+            first_row: 0,
+            bookmarks: vec![],
+            recovery: vec![WorkspaceEdit {
+                offset: 0,
+                expected: vec![],
+                replacement: vec![12],
+            }],
+        };
+        let mut workspace = Workspace {
+            tabs: vec![tab.clone()],
+            dock: Some(crate::ui::dock::binary_preset()),
+            ..Default::default()
+        };
+        save_workspace(&path, &workspace).unwrap();
+        let json = std::fs::read_to_string(&path)
+            .unwrap()
+            .replace("\"Documents\"", "\"UnknownPanel\"");
+        std::fs::write(&path, &json).unwrap();
+        let restored = load_workspace(&path).unwrap();
+        assert_eq!(restored.tabs, workspace.tabs);
+        assert!(restored.dock.is_none());
+        workspace.tabs.resize(129, tab);
+        assert!(save_workspace(&path, &workspace).is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), json);
+        std::fs::write(&path, json.replace("\"cursor\"", "\"wrong\"")).unwrap();
+        assert!(load_workspace(&path).is_err());
     }
 
     #[test]

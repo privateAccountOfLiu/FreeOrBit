@@ -449,3 +449,34 @@ fn malformed_existing_strings_fail_before_any_association_mutation() {
         assert!(!sandbox.exists(&prog_id_key_path()));
     }
 }
+
+#[test]
+fn batch_changes_preserve_unrelated_defaults_and_remove_only_unused_handlers() {
+    let sandbox = Sandbox::new();
+    let scope = sandbox.scope();
+    let exe = Path::new(EXE);
+    sandbox.string(&classes_key_path(".bin"), None, "Existing.Editor");
+    let batch = |names: &[&str], enabled: bool| {
+        let changes: Vec<_> = names
+            .iter()
+            .map(|name| (name.to_string(), enabled))
+            .collect();
+        scope.apply_changes(&changes, exe)
+    };
+    assert!(batch(&[".bin", ".exe"], true).is_err());
+    assert!(!sandbox.exists(&prog_id_key_path()));
+    batch(&[".bin", ".hex"], true).unwrap();
+    batch(&[".bin"], false).unwrap();
+    assert_eq!(
+        scope.query(".bin").unwrap(),
+        AssociationStatus::Other("Existing.Editor".into())
+    );
+    assert_eq!(scope.query(".hex").unwrap(), AssociationStatus::Ours);
+    assert!(sandbox.exists(&prog_id_key_path()));
+    batch(&[".hex"], false).unwrap();
+    assert!(!sandbox.exists(&prog_id_key_path()));
+    assert_eq!(
+        scope.query(".bin").unwrap(),
+        AssociationStatus::Other("Existing.Editor".into())
+    );
+}

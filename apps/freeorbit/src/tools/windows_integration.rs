@@ -1,16 +1,19 @@
-use crate::ui::{controls as widgets, i18n::Language, theme};
+use crate::ui::{
+    controls as widgets,
+    i18n::{Language, localized},
+    theme,
+};
 use eframe::egui;
 use freeorbit_windows::{
-    AssociationStatus, PRESET_EXTENSIONS, is_open_with_registered, query_association,
-    refresh_shell_associations, register_association, register_open_with,
-    remove_shared_registration, unregister_association, unregister_open_with,
+    AssociationStatus, PRESET_EXTENSIONS, apply_association_changes, is_open_with_registered,
+    query_association, register_open_with, unregister_open_with,
 };
 
 #[derive(Debug)]
 pub(crate) struct WindowsIntegration {
     open_with_registered: bool,
     associations_open: bool,
-    rows: Vec<(String, AssociationStatus)>,
+    rows: Vec<(String, Result<AssociationStatus, String>)>,
     column_widths: Vec<f32>,
     debug_confirmation_open: bool,
 }
@@ -38,7 +41,10 @@ impl WindowsIntegration {
     }
 
     pub(crate) fn preview_associations(&mut self, rows: Vec<(String, AssociationStatus)>) {
-        self.rows = rows;
+        self.rows = rows
+            .into_iter()
+            .map(|(name, status)| (name, Ok(status)))
+            .collect();
         self.associations_open = true;
     }
 
@@ -46,7 +52,7 @@ impl WindowsIntegration {
         self.debug_confirmation_open = true;
     }
 
-    pub(crate) fn toggle_open_with(&mut self) -> Result<String, String> {
+    pub(crate) fn toggle_open_with(&mut self, language: Language) -> Result<String, String> {
         if self.open_with_registered {
             unregister_open_with().map_err(|error| error.to_string())?;
         } else {
@@ -55,28 +61,38 @@ impl WindowsIntegration {
         }
         self.open_with_registered = is_open_with_registered();
         Ok(if self.open_with_registered {
-            "Explorer 'Open with FreeOrBit' registered for the current user".to_owned()
+            localized(
+                language,
+                "Added 'Open with FreeOrBit' to Explorer",
+                "已在右键菜单添加“用 FreeOrBit 打开”",
+            )
+            .to_owned()
         } else {
-            "Explorer 'Open with FreeOrBit' removed".to_owned()
+            localized(
+                language,
+                "Removed 'Open with FreeOrBit' from Explorer",
+                "已移除右键菜单中的“用 FreeOrBit 打开”",
+            )
+            .to_owned()
         })
     }
 
-    pub(crate) fn set_association(&mut self, ext: &str, enabled: bool) -> Result<(), String> {
-        if enabled {
-            let executable = std::env::current_exe().map_err(|error| error.to_string())?;
-            register_association(ext, &executable).map_err(|error| error.to_string())?;
-        } else {
-            unregister_association(ext).map_err(|error| error.to_string())?;
-            if self.rows.iter().all(|(candidate, _)| {
-                candidate == ext
-                    || query_association(candidate).ok() != Some(AssociationStatus::Ours)
-            }) {
-                let _ = remove_shared_registration();
-            }
-        }
-        refresh_shell_associations();
+    pub(crate) fn apply_associations(&mut self, changes: &[(String, bool)]) -> Result<(), String> {
+        let executable = std::env::current_exe().map_err(|error| error.to_string())?;
+        let result = apply_association_changes(changes, &executable);
+        // Earlier rows can have succeeded even when a later registration failed.
         self.refresh_rows();
-        Ok(())
+        result.map_err(|error| error.to_string())
+    }
+
+    fn changes(&self, enabled: bool) -> Vec<(String, bool)> {
+        self.rows
+            .iter()
+            .filter_map(|(ext, status)| {
+                let checked = status.as_ref().ok()? == &AssociationStatus::Ours;
+                (checked != enabled).then(|| (ext.clone(), enabled))
+            })
+            .collect()
     }
 
     pub(crate) fn show_associations(
@@ -87,103 +103,60 @@ impl WindowsIntegration {
         if !self.associations_open {
             return Vec::new();
         }
-        let mut open = self.associations_open;
+        let mut open = true;
         let mut toggles = Vec::new();
         widgets::dialog_window(
             context,
-            crate::ui::i18n::localized(language, "Windows Integration", "Windows 集成"),
+            localized(language, "File Associations", "文件关联"),
             &mut open,
             egui::vec2(520.0, 480.0),
         )
+        .id(egui::Id::new("file_association_dialog"))
+        .hscroll(false).vscroll(false)
         .show(context, |ui| {
-            widgets::dialog_header(
-                ui,
-                crate::ui::i18n::localized(language, "File Associations", "文件关联"),
-                crate::ui::i18n::localized(
-                    language,
-                    "Checked extensions open with FreeOrBit on double-click. Per-user only; existing handlers are backed up and restored on uncheck.",
-                    "勾选的扩展名将双击默认用 FreeOrBit 打开。仅当前用户；取消勾选时恢复原有关联。",
-                ),
+            let detail = localized(
+                language,
+                "Changes apply immediately to your account. Windows default app settings take precedence.",
+                "更改立即生效，仅影响当前账户。Windows 的默认应用设置优先。",
             );
-            ui.add_space(8.0);
-            widgets::card(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .add(widgets::secondary_action_button(
-                            ui,
-                            crate::ui::i18n::localized(language, "Select all", "全选"),
-                        ))
-                        .clicked()
-                    {
-                        toggles.extend(self.rows.iter().map(|(ext, _)| (ext.clone(), true)));
+            let text = egui::RichText::new(detail).size(12.).color(theme::colors(context).text_secondary);
+            ui.add(egui::Label::new(text).wrap());
+            ui.add_space(4.);
+            let mut refresh = false;
+            ui.horizontal_wrapped(|ui| {
+                for (enabled,label) in [
+                    (true,localized(language,"Select all","全选")),
+                    (false,localized(language,"Clear all","全部取消")),
+                ] {
+                    let changes = self.changes(enabled);
+                    if ui.add_enabled(!changes.is_empty(),widgets::button(label)).clicked() {
+                        toggles = changes;
                     }
-                    if ui
-                        .add(widgets::secondary_action_button(
-                            ui,
-                            crate::ui::i18n::localized(language, "Clear all", "全部取消"),
-                        ))
-                        .clicked()
-                    {
-                        toggles.extend(self.rows.iter().map(|(ext, _)| (ext.clone(), false)));
+                }
+                refresh = ui.add(widgets::button(localized(language,"Refresh","刷新"))).clicked();
+                let count=self.rows.iter()
+                    .filter(|(_,s)|matches!(s,Ok(AssociationStatus::Ours))).count();
+                let summary=format!("{count} / {}", self.rows.len());
+                ui.label(egui::RichText::new(summary).monospace().size(12.));
+            });
+            if refresh { self.refresh_rows(); }
+            ui.add_space(4.);
+            ui.spacing_mut().scroll = widgets::vertical_scroll_style();
+            ui.spacing_mut().item_spacing.y = 0.;
+            let table = widgets::tree_grid::TableLayout::show_header(
+                ui,
+                &association_columns(language),
+                &mut self.column_widths,
+                [egui::Align::Min, egui::Align::Min, egui::Align::Center],
+            );
+            let height = ui.available_height().max(1.);
+            widgets::list_scroll(ui,"file_associations",height,|ui| {
+                ui.spacing_mut().item_spacing.y=0.;
+                for (index, (ext,status)) in self.rows.iter().enumerate(){
+                    if association_row(ui, &table, index, ext, status, language) {
+                        toggles.push((ext.clone(), !matches!(status,Ok(AssociationStatus::Ours))));
                     }
-                });
-                ui.add_space(8.0);
-                let specs = association_columns(language);
-                let table = widgets::tree_grid::TableLayout::show_header(
-                    ui,
-                    &specs,
-                    &mut self.column_widths,
-                    [egui::Align::Min, egui::Align::Min, egui::Align::Center],
-                );
-                egui::ScrollArea::vertical()
-                    .id_salt("file_associations")
-                    .auto_shrink([false, false])
-                    .max_height(280.0)
-                    .show(ui, |ui| {
-                        let colors = theme::colors(ui.ctx());
-                        for (index, (ext, status)) in self.rows.iter().enumerate() {
-                            let status_text = association_status_text(language, status);
-                            let row_response = widgets::tree_grid::begin_row(
-                                ui,
-                                table.width,
-                                30.0,
-                                false,
-                                index % 2 == 1,
-                                colors,
-                            );
-                            let row = row_response.rect;
-                            table.paint(
-                                ui.painter(), row, 0, ext,
-                                egui::FontId::monospace(12.0), colors.text,
-                            );
-                            table.paint(
-                                ui.painter(), row, 1, &status_text,
-                                egui::FontId::proportional(12.0), colors.text_secondary,
-                            );
-                            let use_cell = egui::Rect::from_min_size(
-                                egui::pos2(row.left() + table.offsets[2], row.top()),
-                                egui::vec2(table.widths[2], row.height()),
-                            );
-                            let mut checked = *status == AssociationStatus::Ours;
-                            ui.scope_builder(
-                                egui::UiBuilder::new()
-                                    .max_rect(use_cell.shrink2(egui::vec2(2.0, 1.0))),
-                                |cell_ui| {
-                                    cell_ui.with_layout(
-                                        egui::Layout::centered_and_justified(
-                                            egui::Direction::LeftToRight,
-                                        ),
-                                        |cell_ui| {
-                                            if widgets::checkbox(cell_ui, &mut checked, "").changed()
-                                            {
-                                                toggles.push((ext.clone(), checked));
-                                            }
-                                        },
-                                    );
-                                },
-                            );
-                        }
-                    });
+                }
             });
         });
         self.associations_open = open;
@@ -284,18 +257,91 @@ impl WindowsIntegration {
         self.rows = PRESET_EXTENSIONS
             .iter()
             .map(|ext| {
-                let status = query_association(ext).unwrap_or(AssociationStatus::Free);
+                let status = query_association(ext).map_err(|error| error.to_string());
                 ((*ext).to_owned(), status)
             })
             .collect();
     }
 }
 
+fn association_row(
+    ui: &mut egui::Ui,
+    table: &widgets::tree_grid::TableLayout<3>,
+    index: usize,
+    ext: &str,
+    status: &Result<AssociationStatus, String>,
+    language: Language,
+) -> bool {
+    let colors = theme::colors(ui.ctx());
+    let checked = matches!(status, Ok(AssociationStatus::Ours));
+    let (label, ink) = match status {
+        Ok(s) => (
+            association_status_text(language, s),
+            if checked {
+                colors.accent
+            } else {
+                colors.text_secondary
+            },
+        ),
+        Err(_) => (
+            localized(language, "Read failed", "读取失败").to_owned(),
+            colors.error,
+        ),
+    };
+    let response = widgets::tree_grid::begin_row_with_id(
+        ui,
+        ui.make_persistent_id(("association", ext)),
+        table.width,
+        30.,
+        false,
+        index % 2 == 1,
+        colors,
+    );
+    let row = response.rect;
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::WidgetType::Checkbox, status.is_ok(), checked, ext)
+    });
+    table.paint(
+        ui.painter(),
+        row,
+        0,
+        ext,
+        egui::FontId::monospace(13.),
+        colors.text,
+    );
+    table.paint(
+        ui.painter(),
+        row,
+        1,
+        &label,
+        egui::FontId::proportional(12.),
+        ink,
+    );
+    if let Err(error) = status {
+        response.on_hover_text(error);
+        return false;
+    }
+    let center = egui::pos2(
+        row.left() + table.offsets[2] + table.widths[2] * 0.5,
+        row.center().y,
+    );
+    widgets::paint_checkbox(
+        ui,
+        egui::Rect::from_center_size(center, egui::Vec2::splat(16.)),
+        checked,
+        &response,
+    );
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(format!("{ext} · {label}"))
+        .clicked()
+}
+
 fn association_columns(language: Language) -> [widgets::tree_grid::ColumnSpec; 3] {
     let titles = if language == Language::SimplifiedChinese {
-        ["扩展名", "当前处理程序", "使用"]
+        ["扩展名", "注册的处理程序", "关联"]
     } else {
-        ["Extension", "Current handler", "Use"]
+        ["Extension", "Registered handler", "Use"]
     };
     [
         widgets::tree_grid::ColumnSpec {
@@ -325,10 +371,7 @@ fn association_status_text(language: Language, status: &AssociationStatus) -> St
             crate::ui::i18n::localized(language, "opens with FreeOrBit", "已关联 FreeOrBit")
                 .to_owned()
         }
-        AssociationStatus::Other(program) => format!(
-            "{}: {program}",
-            crate::ui::i18n::localized(language, "owned by", "被占用")
-        ),
+        AssociationStatus::Other(program) => program.clone(),
         AssociationStatus::Free => {
             crate::ui::i18n::localized(language, "unassociated", "未关联").to_owned()
         }
@@ -338,6 +381,20 @@ fn association_status_text(language: Language, status: &AssociationStatus) -> St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn batch_skips_unreadable_and_unchanged_rows() {
+        let panel = WindowsIntegration {
+            rows: vec![
+                (".bin".into(), Ok(AssociationStatus::Ours)),
+                (".hex".into(), Ok(AssociationStatus::Other("Viewer".into()))),
+                (".dat".into(), Err("read denied".into())),
+            ],
+            ..Default::default()
+        };
+        assert_eq!(panel.changes(true), [(".hex".into(), true)]);
+        assert_eq!(panel.changes(false), [(".bin".into(), false)]);
+    }
 
     #[test]
     fn association_status_text_is_localized_without_shell_state() {

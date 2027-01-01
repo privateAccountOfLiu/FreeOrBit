@@ -18,7 +18,7 @@ impl eframe::App for FreeOrBitApp {
                 .map(|file| file.path().to_path_buf())
                 .collect()
         });
-        if !dropped.is_empty() {
+        if !dropped.is_empty() && !self.session_dialogs.is_pending() {
             self.open_paths(dropped);
         }
         if let Some(frames) = &mut self.smoke_test_frames {
@@ -31,15 +31,14 @@ impl eframe::App for FreeOrBitApp {
         }
         self.poll_jobs(context);
         let close_requested = context.input(|input| input.viewport().close_requested());
-        if close_requested {
-            self.persist_workspace(true);
-        }
         if close_requested
             && !self.allow_exit
             && self.sessions.tabs.iter().any(|tab| tab.document.is_dirty())
         {
             context.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.session_dialogs.request_exit();
+        } else if close_requested {
+            self.persist_workspace(true);
         }
         self.panels.adapt(ui.available_width());
         self.handle_input(context);
@@ -66,7 +65,9 @@ impl eframe::App for FreeOrBitApp {
         self.workspace_area(ui);
         self.template_workspace_window(context);
         self.close_confirmation(context);
-        self.reload_confirmation(context);
+        if !self.session_dialogs.has_close_request() {
+            self.reload_confirmation(context);
+        }
         self.bookmark_dialogs(context);
         if theme::apply_pending_scale(context) {
             self.persistence_coordinator.mark_settings();
@@ -75,7 +76,7 @@ impl eframe::App for FreeOrBitApp {
         self.persistence_coordinator.mark_workspace();
         self.persist_workspace(false);
         let hovering = ui.input(|input| input.raw.hovered_files.len());
-        if hovering > 0 {
+        if hovering > 0 && !self.session_dialogs.is_pending() {
             let colors = theme::colors(context);
             egui::Area::new(egui::Id::new("file_drop_overlay"))
                 .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)

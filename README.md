@@ -1,10 +1,10 @@
 # FreeOrBit
 
-**2.0.0 · Windows x64**　[Download](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/2.0.0) · [Python 1.x source](https://github.com/privateAccountOfLiu/FreeOrBit/tree/legacy/python-1.x)
+**2.0.1 · Windows x64**　[Download](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/2.0.1) · [Python 1.x source](https://github.com/privateAccountOfLiu/FreeOrBit/tree/legacy/python-1.x)
 
-FreeOrBit 2.0.0 是基于 Rust 的十六进制编辑器和二进制分析工作台。下载 Windows x64 发行包，解压后直接运行 `freeorbit.exe`。如需使用旧版 Python 模板，请保留 [1.0.5](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/1.0.5)。
+FreeOrBit 2.0.1 是基于 Rust 的十六进制编辑器和二进制分析工作台。下载 Windows x64 发行包，解压后直接运行 `FreeOrBit.exe`。如需使用旧版 Python 模板，请保留 [1.0.5](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/1.0.5)。
 
-![FreeOrBit 2.0.0 workbench](docs/workbench.png)
+![FreeOrBit workbench](docs/workbench.png)
 
 FreeOrBit is a high-performance binary editor and memory analysis workstation written in Rust.
 

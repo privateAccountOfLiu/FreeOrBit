@@ -22,6 +22,23 @@ impl FreeOrBitApp {
         self.persistence_coordinator.mark_workspace();
     }
 
+    pub(in crate::app) fn close_other_tabs(&mut self, keep: SessionId) {
+        let Some(keep_index) = document_lifecycle::session_index(&self.sessions.tabs, keep) else {
+            return;
+        };
+        self.activate_tab(keep_index);
+        for index in (0..self.sessions.tabs.len()).rev() {
+            if self.sessions.tabs[index].session_id == keep {
+                continue;
+            }
+            self.close_tab(index);
+            if self.session_dialogs.has_close_request() {
+                self.session_dialogs.continue_closing_others(keep);
+                break;
+            }
+        }
+    }
+
     pub(in crate::app) fn close_tab(&mut self, index: usize) {
         if index >= self.sessions.tabs.len() {
             return;
@@ -54,6 +71,29 @@ impl FreeOrBitApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn close_others_continues_after_confirmation_and_stops_on_cancel() {
+        let mut app = FreeOrBitApp::default();
+        let keep = app.current().session_id;
+        for _ in 0..2 {
+            app.new_document();
+            app.current_mut().document.insert(0, &[1]).unwrap();
+        }
+        let ctx = eframe::egui::Context::default();
+        app.close_other_tabs(keep);
+        let first = app.session_dialogs.close_target().unwrap();
+        app.finish_close(&ctx, first, true);
+        assert_eq!(app.sessions.tabs.len(), 2);
+        assert!(app.session_dialogs.has_close_request());
+        app.session_dialogs.dismiss_close();
+        assert!(app.session_dialogs.closing_others().is_none());
+        app.close_other_tabs(keep);
+        let last = app.session_dialogs.close_target().unwrap();
+        app.finish_close(&ctx, last, true);
+        assert_eq!(app.sessions.tabs.len(), 1);
+        assert_eq!(app.current().session_id, keep);
+    }
 
     #[test]
     fn closing_an_earlier_tab_keeps_the_same_session_active() {

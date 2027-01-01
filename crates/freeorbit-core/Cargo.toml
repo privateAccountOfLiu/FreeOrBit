@@ -17,10 +17,8 @@ serde_json.workspace = true
 sha1.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
-freeorbit-windows = { path = "../freeorbit-windows" }
-
-[dev-dependencies]
 tempfile = "3.20"
+freeorbit-windows = { path = "../freeorbit-windows" }
 
 [[example]]
 name = "performance_baseline"

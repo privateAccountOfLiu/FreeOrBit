@@ -26,7 +26,8 @@ pub(in crate::app) fn restore_workspace(
     } = workspace;
     let mut tabs = Vec::new();
     let mut warnings = Vec::new();
-    for saved in saved_tabs {
+    let mut restored_active = 0;
+    for (index, saved) in saved_tabs.into_iter().enumerate() {
         let mut tab = if let Some(path) = &saved.path {
             let metadata = match std::fs::metadata(path) {
                 Ok(metadata) if metadata.is_file() => metadata,
@@ -40,8 +41,9 @@ pub(in crate::app) fn restore_workspace(
                 }
             };
             let current_modified = file_modified_unix_nanos(&metadata);
-            if saved.file_length != Some(metadata.len())
-                || saved.file_modified_unix_nanos != current_modified
+            if !saved.recovery.is_empty()
+                && (saved.file_length != Some(metadata.len())
+                    || saved.file_modified_unix_nanos != current_modified)
             {
                 warnings.push(format!(
                     "Workspace skipped changed file {} (autosave patch was not applied)",
@@ -90,9 +92,14 @@ pub(in crate::app) fn restore_workspace(
                 offset: bookmark.offset,
             })
             .collect();
+        // Skipped entries before the selection must not shift it to the right.
+        // If the selected tab is missing, prefer its surviving left neighbor.
+        if index <= active_tab {
+            restored_active = tabs.len();
+        }
         tabs.push(tab);
     }
-    let active_tab = active_tab.min(tabs.len().saturating_sub(1));
+    let active_tab = restored_active;
     let dock = dock.filter(|dock| dock.find_tab(&DockTab::Documents).is_some());
     RestoredWorkspace {
         tabs,
@@ -106,6 +113,35 @@ pub(in crate::app) fn restore_workspace(
 mod tests {
     use super::*;
     use crate::persistence::{WorkspaceBookmark, WorkspaceTab};
+
+    #[test]
+    fn externally_updated_clean_document_reopens_at_a_valid_offset() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("changed.bin");
+        std::fs::write(&path, b"12345").unwrap();
+        let mut tab = crate::app::document_lifecycle::load_file(&path, &[]).unwrap();
+        tab.view.cursor = 4;
+        let state =
+            super::super::build_workspace(&[tab], 0, &crate::ui::dock::binary_preset()).unwrap();
+        std::fs::write(&path, b"ab").unwrap();
+        let restored = restore_workspace(state, &[]);
+        assert_eq!(restored.tabs[0].document.read(0, 3).unwrap(), b"ab");
+        assert!(restored.tabs[0].view.cursor <= 2);
+    }
+
+    #[test]
+    fn skipped_tabs_do_not_change_the_selected_document() {
+        let source: Vec<_> = (1..=4).map(DocumentTab::untitled).collect();
+        let mut state =
+            super::super::build_workspace(&source, 2, &crate::ui::dock::binary_preset()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        state.tabs[0].path = Some(dir.path().join("missing.bin"));
+        let restored = restore_workspace(state.clone(), &[]);
+        assert_eq!(restored.tabs[restored.active_tab].name, "Untitled 3");
+        state.tabs[2].path = Some(dir.path().join("also-missing.bin"));
+        let restored = restore_workspace(state, &[]);
+        assert_eq!(restored.tabs[restored.active_tab].name, "Untitled 2");
+    }
 
     #[test]
     fn restore_clamps_view_state_and_rejects_dock_without_documents() {

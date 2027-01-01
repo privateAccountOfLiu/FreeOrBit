@@ -194,6 +194,59 @@ impl AssociationRegistry<'_> {
         Ok(())
     }
 
+    /// Apply only requested changes. Preserve the first failing extension and
+    /// notify Explorer once, even if a later write fails after partial success.
+    fn apply_changes(
+        &self,
+        changes: &[(String, bool)],
+        executable: &Path,
+    ) -> Result<(), IntegrationError> {
+        if changes.is_empty() {
+            return Ok(());
+        }
+        let quiet = AssociationRegistry {
+            notify_shell: false,
+            ..*self
+        };
+        let result = quiet.apply_without_notification(changes, executable);
+        self.refresh();
+        result
+    }
+
+    fn apply_without_notification(
+        &self,
+        changes: &[(String, bool)],
+        executable: &Path,
+    ) -> Result<(), IntegrationError> {
+        // Validate the entire request before the first write.
+        for (extension, _) in changes {
+            validate_extension(extension)?;
+        }
+        let mut removed = false;
+        for (extension, enabled) in changes {
+            let result = if *enabled {
+                self.register(extension, executable)
+            } else {
+                removed = true;
+                self.unregister(extension)
+            };
+            result.map_err(|source| IntegrationError::Association {
+                extension: extension.clone(),
+                source: Box::new(source),
+            })?;
+        }
+        if removed && !changes.iter().any(|(_, on)| *on) {
+            for ext in PRESET_EXTENSIONS {
+                // A read failure cannot safely be interpreted as no owner.
+                if self.query(ext)? == AssociationStatus::Ours {
+                    return Ok(());
+                }
+            }
+            self.remove_shared()?;
+        }
+        Ok(())
+    }
+
     fn remove_shared(&self) -> Result<(), IntegrationError> {
         registry::delete_tree(self.user, &prog_id_key_path())?;
         registry::delete_tree(self.user, &applications_key_path("freeorbit.exe"))?;
@@ -229,10 +282,16 @@ pub fn is_open_with_registered() -> bool {
     AssociationRegistry::production().open_with_registered()
 }
 pub fn register_open_with(executable: &Path) -> Result<(), IntegrationError> {
-    AssociationRegistry::production().register_open_with(executable)
+    let registry = AssociationRegistry::production();
+    registry.register_open_with(executable)?;
+    registry.refresh();
+    Ok(())
 }
 pub fn unregister_open_with() -> Result<(), IntegrationError> {
-    AssociationRegistry::production().unregister_open_with()
+    let registry = AssociationRegistry::production();
+    registry.unregister_open_with()?;
+    registry.refresh();
+    Ok(())
 }
 /// Reads the effective merged HKCU/HKLM classes default (not a UserChoice override).
 pub fn query_association(extension: &str) -> Result<AssociationStatus, IntegrationError> {
@@ -243,6 +302,12 @@ pub fn register_association(extension: &str, executable: &Path) -> Result<(), In
 }
 pub fn unregister_association(extension: &str) -> Result<(), IntegrationError> {
     AssociationRegistry::production().unregister(extension)
+}
+pub fn apply_association_changes(
+    changes: &[(String, bool)],
+    executable: &Path,
+) -> Result<(), IntegrationError> {
+    AssociationRegistry::production().apply_changes(changes, executable)
 }
 pub fn remove_shared_registration() -> Result<(), IntegrationError> {
     AssociationRegistry::production().remove_shared()

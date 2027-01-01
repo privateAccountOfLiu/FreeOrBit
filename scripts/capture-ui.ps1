@@ -66,6 +66,7 @@ try {
         @{ Name = "memory-map"; Theme = "light"; Size = "1360x860"; Scenario = "memory-map"; File = "" },
         @{ Name = "numeric-search"; Theme = "light"; Size = "1024x640"; Scenario = "numeric-search"; File = "" },
         @{ Name = "conversion"; Theme = "light"; Size = "1024x640"; Scenario = "conversion"; File = "" },
+        @{ Name = "integration-narrow"; Theme = "dark"; Size = "480x320"; Scenario = "integration"; File = "" },
         @{ Name = "integration"; Theme = "light"; Size = "1024x640"; Scenario = "integration"; File = "" },
         @{ Name = "debug-privilege"; Theme = "light"; Size = "1024x640"; Scenario = "debug-privilege"; File = "" },
         @{ Name = "bookmark-edit"; Theme = "light"; Size = "1024x640"; Scenario = "bookmark-edit"; File = "" },

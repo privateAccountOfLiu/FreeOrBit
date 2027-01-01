@@ -671,7 +671,14 @@ fn successful_opens_build_a_deduplicated_recent_file_list() {
     let mut app = FreeOrBitApp::default();
     app.open_path(&first, true).unwrap();
     app.open_path(&second, false).unwrap();
-    app.open_path(&first, false).unwrap();
+    app.sessions.tabs[0].document.overwrite(0, b"F").unwrap();
+    app.sessions.tabs[0].view.cursor = 2;
+    app.open_path(&first.canonicalize().unwrap(), false)
+        .unwrap();
+    assert_eq!(app.sessions.tabs.len(), 2);
+    assert_eq!(app.sessions.active_tab, 0);
+    assert_eq!(app.current().view.cursor, 2);
+    assert_eq!(app.current().document.read(0, 5).unwrap(), b"First");
     assert_eq!(app.recents.files().len(), 2);
     assert_eq!(app.recents.files()[0], first.canonicalize().unwrap());
     assert_eq!(app.recents.files()[1], second.canonicalize().unwrap());
@@ -773,4 +780,46 @@ fn hex_text_parser_accepts_prefixes_and_whitespace() {
 fn clipboard_renderers_match_original_formats() {
     assert_eq!(hex_text(&[0x00, 0xAF, 0x10]), "00AF10");
     assert_eq!(ascii_text(b"A\0\x7fZ"), "A..Z");
+}
+
+#[test]
+fn confirmation_blocks_edits_and_escape_cancels_without_changing_selection() {
+    let mut app = FreeOrBitApp::default();
+    app.current_mut().document.insert(0, b"abc").unwrap();
+    app.current_mut().view.selection_anchor = Some(1);
+    app.close_tab(0);
+    let context = egui::Context::default();
+    let mut input = egui::RawInput::default();
+    input.events.push(egui::Event::Text("0F".into()));
+    input.events.push(egui::Event::Key {
+        key: egui::Key::Escape,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    context
+        .run_ui(input, |ui| {
+            app.handle_input(ui.ctx());
+            app.close_confirmation(ui.ctx());
+        })
+        .drop_without_applying_deltas();
+    assert!(!app.session_dialogs.is_pending());
+    assert_eq!(app.current().view.selection_anchor, Some(1));
+    assert_eq!(app.current().document.read(0, 3).unwrap(), b"abc");
+}
+
+#[test]
+fn opening_multiple_files_skips_missing_entries_and_reuses_the_startup_tab() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("example.bin");
+    std::fs::write(&path, b"abc").unwrap();
+    let mut app =
+        FreeOrBitApp::with_files(vec![dir.path().join("missing"), path.clone(), path.clone()]);
+    assert_eq!(app.sessions.tabs.len(), 1);
+    assert!(app.error.is_some());
+    app.open_paths(vec![path]);
+    assert!(app.error.is_none());
+    app.enable_smoke_test();
+    assert!(!app.persistence_coordinator.settings_dirty());
 }

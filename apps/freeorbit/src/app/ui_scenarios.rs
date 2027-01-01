@@ -27,6 +27,7 @@ mod script_views;
 
 impl FreeOrBitApp {
     pub fn enable_smoke_test(&mut self) {
+        self.persistence_coordinator.discard_settings_changes();
         self.smoke_test_frames = Some(0);
     }
 

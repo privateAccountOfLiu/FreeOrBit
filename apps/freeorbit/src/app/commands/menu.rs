@@ -30,7 +30,7 @@ impl FreeOrBitApp {
             MenuAction::ToggleOpenWith => {
                 self.error = Some(
                     self.windows_integration
-                        .toggle_open_with()
+                        .toggle_open_with(self.preferences.language)
                         .unwrap_or_else(|error| format!("Windows integration: {error}")),
                 );
             }

@@ -7,14 +7,10 @@ impl FreeOrBitApp {
         let toggles = self
             .windows_integration
             .show_associations(context, self.preferences.language);
-        for (extension, enabled) in toggles {
-            if let Err(error) = self
-                .windows_integration
-                .set_association(&extension, enabled)
-            {
-                self.error = Some(format!("Windows integration: {error}"));
-                break;
-            }
+        if !toggles.is_empty()
+            && let Err(error) = self.windows_integration.apply_associations(&toggles)
+        {
+            self.error = Some(format!("Windows integration: {error}"));
         }
         if self
             .windows_integration

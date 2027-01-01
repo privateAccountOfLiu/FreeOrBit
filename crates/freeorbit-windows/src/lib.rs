@@ -5,9 +5,9 @@ mod process;
 mod raw_device;
 
 pub use integration::{
-    AssociationStatus, IntegrationError, PRESET_EXTENSIONS, PROG_ID, enable_debug_privilege,
-    is_administrator, is_open_with_registered, query_association, quote_windows_argument,
-    refresh_shell_associations, register_association, register_open_with,
+    AssociationStatus, IntegrationError, PRESET_EXTENSIONS, PROG_ID, apply_association_changes,
+    enable_debug_privilege, is_administrator, is_open_with_registered, query_association,
+    quote_windows_argument, refresh_shell_associations, register_association, register_open_with,
     remove_shared_registration, restart_as_administrator, unregister_association,
     unregister_open_with,
 };

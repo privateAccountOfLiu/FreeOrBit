@@ -1,0 +1,3 @@
+# These samples are read as binary inputs at fixed byte offsets, including LF.
+examples/**/*.txt -text
+examples/**/*.hex -text

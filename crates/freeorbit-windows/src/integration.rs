@@ -12,6 +12,12 @@ pub enum IntegrationError {
         #[source]
         source: std::io::Error,
     },
+    #[error("{extension}: {source}")]
+    Association {
+        extension: String,
+        #[source]
+        source: Box<IntegrationError>,
+    },
     #[error("the UAC request was cancelled or could not be started")]
     ElevationCancelled,
     #[error("SeDebugPrivilege is not assigned to this process token")]
@@ -88,6 +94,13 @@ mod imp {
     }
 
     pub fn unregister_association(_extension: &str) -> Result<(), IntegrationError> {
+        Err(IntegrationError::Unsupported)
+    }
+
+    pub fn apply_association_changes(
+        _changes: &[(String, bool)],
+        _executable: &Path,
+    ) -> Result<(), IntegrationError> {
         Err(IntegrationError::Unsupported)
     }
 

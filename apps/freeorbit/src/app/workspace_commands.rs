@@ -17,6 +17,9 @@ impl FreeOrBitApp {
     }
 
     pub(super) fn persist_settings_if_needed(&mut self) {
+        if !self.persistence_coordinator.settings_dirty() {
+            return;
+        }
         let settings = self.settings();
         if let Some(error) = self.persistence_coordinator.persist_settings(&settings) {
             self.error = Some(error);
@@ -35,6 +38,31 @@ impl FreeOrBitApp {
         if let Some(error) = self.persistence_coordinator.persist_workspace(workspace) {
             self.error = Some(error);
         }
+    }
+
+    /// Save only the disk-backed state on explicit discard. Do this before
+    /// sending Close because a programmatic close may skip the next UI frame.
+    pub(super) fn persist_exit(&mut self, discard: bool) -> bool {
+        if !self.persistence_coordinator.workspace_due(true) {
+            return true;
+        }
+        let snapshot = if discard {
+            session_persistence::after_discard
+        } else {
+            session_persistence::build_workspace
+        };
+        let workspace = snapshot(
+            &self.sessions.tabs,
+            self.sessions.active_tab,
+            self.panels.tree(),
+        );
+        if let Some(error) = self.persistence_coordinator.persist_workspace(workspace) {
+            self.error = Some(error);
+            return false;
+        }
+        // A subsequent close event must not persist the discarded buffers.
+        self.persistence_coordinator.disable_workspace();
+        true
     }
 
     pub(super) fn current(&self) -> &DocumentTab {

@@ -1,4 +1,4 @@
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -221,7 +221,23 @@ impl Document {
         max_bytes: u64,
     ) -> Result<Vec<RecoveryEdit>, DocumentError> {
         let clean = self.clean_cursor.ok_or(DocumentError::RecoveryMismatch)?;
-        let mut output = Vec::new();
+        // Check sizes before cloning history buffers for a recovery snapshot.
+        let range = clean.min(self.history_cursor)..clean.max(self.history_cursor);
+        let mut count = 0;
+        let mut remaining = max_bytes;
+        for entry in &self.history[range] {
+            for edit in &entry.edits {
+                if count == max_edits {
+                    return Err(DocumentError::OverlayLimit);
+                }
+                count += 1;
+                remaining = remaining
+                    .checked_sub(edit.removed.len() as u64)
+                    .and_then(|n| n.checked_sub(edit.inserted.len() as u64))
+                    .ok_or(DocumentError::OverlayLimit)?;
+            }
+        }
+        let mut output = Vec::with_capacity(count);
         if clean <= self.history_cursor {
             for entry in &self.history[clean..self.history_cursor] {
                 for edit in entry.edits.iter().rev() {
@@ -242,18 +258,6 @@ impl Document {
                     });
                 }
             }
-        }
-        if output.len() > max_edits {
-            return Err(DocumentError::OverlayLimit);
-        }
-        let total = output.iter().try_fold(0_u64, |total, edit| {
-            total
-                .checked_add(edit.expected.len() as u64)
-                .and_then(|total| total.checked_add(edit.replacement.len() as u64))
-                .ok_or(DocumentError::TooLarge)
-        })?;
-        if total > max_bytes {
-            return Err(DocumentError::OverlayLimit);
         }
         Ok(output)
     }
@@ -521,38 +525,23 @@ impl Document {
 
     pub fn export_copy(&self, path: impl AsRef<Path>) -> Result<(), DocumentError> {
         let path = path.as_ref();
-        let parent = path.parent().unwrap_or_else(|| Path::new("."));
-        let file_name = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("freeorbit.bin");
-        let temporary = parent.join(format!(".{file_name}.freeorbit.tmp"));
-        let backup = parent.join(format!(".{file_name}.freeorbit.bak"));
-        let result = (|| {
-            let mut output = OpenOptions::new()
-                .create(true)
-                .truncate(true)
-                .write(true)
-                .open(&temporary)?;
-            self.write_to(&mut output)?;
-            output.sync_all()?;
-            if path.exists() {
-                let _ = std::fs::remove_file(&backup);
-                std::fs::rename(path, &backup)?;
-                if let Err(error) = std::fs::rename(&temporary, path) {
-                    let _ = std::fs::rename(&backup, path);
-                    return Err(error.into());
-                }
-                std::fs::remove_file(&backup)?;
-            } else {
-                std::fs::rename(&temporary, path)?;
-            }
-            Ok::<(), DocumentError>(())
-        })();
-        if result.is_err() {
-            let _ = std::fs::remove_file(&temporary);
-        }
-        result
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        // Keep the original in place until the entire write has succeeded.
+        // Each writer owns a distinct file in the target directory.
+        // Use an ordinary file (no Windows TEMPORARY attribute). std::fs::rename
+        // can replace a file still held open by the document's FileSource.
+        let mut output = tempfile::Builder::new()
+            .prefix(".freeorbit-")
+            .make_in(parent, |path| File::create_new(path))?;
+        self.write_to(output.as_file_mut())?;
+        output.as_file().sync_all()?;
+        let mut staged = output.into_temp_path();
+        std::fs::rename(&staged, path)?;
+        staged.disable_cleanup(true);
+        Ok(())
     }
 
     fn write_to(&self, output: &mut File) -> Result<(), DocumentError> {

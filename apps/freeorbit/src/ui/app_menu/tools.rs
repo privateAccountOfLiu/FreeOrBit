@@ -124,9 +124,17 @@ pub(super) fn tools_menu(
         });
         ui.menu_button(localized(language, "Windows", "Windows 集成"), |ui| {
             let integration_label = if capabilities.open_with_registered {
-                "Remove Explorer 'Open with FreeOrBit'"
+                localized(
+                    language,
+                    "Remove Explorer 'Open with FreeOrBit'",
+                    "移除右键菜单中的“用 FreeOrBit 打开”",
+                )
             } else {
-                "Add Explorer 'Open with FreeOrBit'"
+                localized(
+                    language,
+                    "Add Explorer 'Open with FreeOrBit'",
+                    "在右键菜单添加“用 FreeOrBit 打开”",
+                )
             };
             action_button(ui, integration_label, MenuAction::ToggleOpenWith, actions);
             action_button(

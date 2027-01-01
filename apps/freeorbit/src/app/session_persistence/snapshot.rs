@@ -10,29 +10,50 @@ pub(in crate::app) fn build_workspace(
     source_active_tab: usize,
     dock_state: &egui_dock::DockState<DockTab>,
 ) -> Result<Workspace, String> {
+    snapshot(source_tabs, source_active_tab, dock_state, false)
+}
+
+pub(in crate::app) fn after_discard(
+    source_tabs: &[DocumentTab],
+    source_active_tab: usize,
+    dock_state: &egui_dock::DockState<DockTab>,
+) -> Result<Workspace, String> {
+    snapshot(source_tabs, source_active_tab, dock_state, true)
+}
+
+fn snapshot(
+    source_tabs: &[DocumentTab],
+    source_active_tab: usize,
+    dock_state: &egui_dock::DockState<DockTab>,
+    discard: bool,
+) -> Result<Workspace, String> {
     let mut tabs = Vec::new();
     let mut active_tab = 0;
     for (source_index, tab) in source_tabs.iter().enumerate() {
         if tab.process_source.is_some()
             || tab.raw_device_source.is_some()
             || tab.snapshot_origin.is_some()
+            || (discard && tab.document.is_dirty() && tab.document.path().is_none())
         {
             continue;
         }
         if source_index <= source_active_tab {
             active_tab = tabs.len();
         }
-        let recovery = tab
-            .document
-            .recovery_edits(4096, 16 * 1024 * 1024)
-            .map_err(|error| format!("{}: {error}", tab.name))?
-            .into_iter()
-            .map(|edit| WorkspaceEdit {
-                offset: edit.offset,
-                expected: edit.expected,
-                replacement: edit.replacement,
-            })
-            .collect();
+        let recovery = if discard {
+            Vec::new()
+        } else {
+            tab.document
+                .recovery_edits(4096, 16 * 1024 * 1024)
+                .map_err(|error| format!("{}: {error}", tab.name))?
+                .into_iter()
+                .map(|edit| WorkspaceEdit {
+                    offset: edit.offset,
+                    expected: edit.expected,
+                    replacement: edit.replacement,
+                })
+                .collect()
+        };
         let (file_length, modified_unix_nanos) = tab
             .document
             .path()
@@ -79,6 +100,24 @@ pub(super) fn file_modified_unix_nanos(metadata: &std::fs::Metadata) -> Option<u
 mod tests {
     use super::*;
     use crate::ui::dock;
+
+    #[test]
+    fn discard_restores_disk_contents_and_drops_unsaved_scratch_buffers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("example.bin");
+        std::fs::write(&path, b"original").unwrap();
+        let mut file = crate::app::document_lifecycle::load_file(&path, &[]).unwrap();
+        file.document.overwrite(0, b"X").unwrap();
+        let mut scratch = DocumentTab::untitled(1);
+        scratch.document.insert(0, b"scratch").unwrap();
+        let tabs = [scratch, file];
+        let state = after_discard(&tabs, 1, &dock::binary_preset()).unwrap();
+        assert_eq!(state.tabs.len(), 1);
+        assert!(state.tabs[0].recovery.is_empty());
+        let restored = super::super::restore_workspace(state, &[]);
+        assert_eq!(restored.tabs[0].document.read(0, 8).unwrap(), b"original");
+        assert!(tabs[1].document.is_dirty());
+    }
 
     #[test]
     fn snapshot_preserves_active_tab_and_each_tab_identity() {

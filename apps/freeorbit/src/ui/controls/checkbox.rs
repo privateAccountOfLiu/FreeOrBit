@@ -39,10 +39,29 @@ pub fn checkbox(ui: &mut egui::Ui, checked: &mut bool, text: &str) -> egui::Resp
         ),
         Vec2::splat(16.0),
     );
+    paint_checkbox(ui, box_rect, *checked, &response);
+    ui.painter().galley(
+        egui::pos2(
+            box_rect.right() + 8.0,
+            rect.center().y - galley.size().y * 0.5,
+        ),
+        galley,
+        palette.text,
+    );
+    response
+}
+
+pub(crate) fn paint_checkbox(
+    ui: &egui::Ui,
+    box_rect: egui::Rect,
+    checked: bool,
+    response: &egui::Response,
+) {
+    let palette = palette(ui);
     ui.painter().rect(
         box_rect,
         4,
-        if *checked {
+        if checked {
             palette.accent
         } else {
             palette.surface
@@ -57,7 +76,7 @@ pub fn checkbox(ui: &mut egui::Ui, checked: &mut bool, text: &str) -> egui::Resp
         ),
         egui::StrokeKind::Inside,
     );
-    if *checked {
+    if checked {
         ui.painter().line(
             vec![
                 egui::pos2(box_rect.left() + 3.5, box_rect.center().y),
@@ -67,15 +86,6 @@ pub fn checkbox(ui: &mut egui::Ui, checked: &mut bool, text: &str) -> egui::Resp
             Stroke::new(1.8_f32, palette.accent_text),
         );
     }
-    ui.painter().galley(
-        egui::pos2(
-            box_rect.right() + 8.0,
-            rect.center().y - galley.size().y * 0.5,
-        ),
-        galley,
-        palette.text,
-    );
-    response
 }
 
 #[cfg(test)]

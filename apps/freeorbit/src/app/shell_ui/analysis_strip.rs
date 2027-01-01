@@ -96,15 +96,7 @@ impl FreeOrBitApp {
                 self.close_session(session);
             }
             crate::ui::document_tabs::TabAction::CloseOthers(keep) => {
-                for index in (0..self.sessions.tabs.len()).rev() {
-                    if self.sessions.tabs[index].session_id == keep {
-                        continue;
-                    }
-                    self.close_tab(index);
-                    if self.session_dialogs.has_close_request() {
-                        break;
-                    }
-                }
+                self.close_other_tabs(keep);
             }
             crate::ui::document_tabs::TabAction::CopyPath(path) => {
                 context.copy_text(path.display().to_string());

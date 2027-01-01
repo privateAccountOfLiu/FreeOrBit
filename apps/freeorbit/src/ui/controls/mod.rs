@@ -19,6 +19,7 @@ pub use buttons::{
     primary_action_button, secondary_action_button,
 };
 pub use checkbox::checkbox;
+pub(crate) use checkbox::paint_checkbox;
 pub use combo::combo;
 pub use disclosure::wrapped_disclosure;
 pub use icons::Icon;

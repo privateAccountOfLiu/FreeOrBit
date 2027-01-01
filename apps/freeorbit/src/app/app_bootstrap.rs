@@ -33,8 +33,8 @@ impl FreeOrBitApp {
         app.integration_workbench
             .set_frida_executable(settings.frida_executable);
         let mut errors = Vec::new();
-        for (index, path) in paths.into_iter().enumerate() {
-            if let Err(error) = app.open_path(&path, index == 0) {
+        for path in paths {
+            if let Err(error) = app.open_path(&path, true) {
                 errors.push(format!("{}: {error}", path.display()));
             }
         }

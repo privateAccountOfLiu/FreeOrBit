@@ -3,13 +3,10 @@ use std::path::{Path, PathBuf};
 
 impl FreeOrBitApp {
     pub(in crate::app) fn open(&mut self) {
-        let Some(path) = rfd::FileDialog::new().pick_file() else {
+        let Some(paths) = rfd::FileDialog::new().pick_files() else {
             return;
         };
-        match self.open_path(&path, false) {
-            Ok(()) => self.error = None,
-            Err(error) => self.error = Some(error),
-        }
+        self.open_paths(paths);
     }
 
     pub(in crate::app) fn new_document(&mut self) {
@@ -24,10 +21,19 @@ impl FreeOrBitApp {
         path: &Path,
         reuse_blank: bool,
     ) -> Result<(), String> {
-        let tab = document_lifecycle::load_file(path, self.templates.entries())?;
-        self.sessions.open_file(tab, reuse_blank);
-        self.reveal_editor();
-        self.analysis_tools.bookmarks.clear_selection();
+        let canonical = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+        if let Some(index) = self.sessions.tabs.iter().position(|tab| {
+            tab.document
+                .path()
+                .is_some_and(|open| open == canonical || open == path)
+        }) {
+            self.activate_tab(index);
+        } else {
+            let tab = document_lifecycle::load_file(&canonical, self.templates.entries())?;
+            self.sessions.open_file(tab, reuse_blank);
+            self.reveal_editor();
+            self.analysis_tools.bookmarks.clear_selection();
+        }
         self.recents.touch(path);
         self.persistence_coordinator.mark_settings();
         Ok(())
@@ -40,9 +46,7 @@ impl FreeOrBitApp {
                 errors.push(format!("{}: {error}", path.display()));
             }
         }
-        if !errors.is_empty() {
-            self.error = Some(errors.join(" | "));
-        }
+        self.error = (!errors.is_empty()).then(|| errors.join(" | "));
     }
 
     pub(in crate::app) fn open_recent(&mut self, path: &Path) {
@@ -52,7 +56,7 @@ impl FreeOrBitApp {
             self.error = Some(format!("Recent file no longer exists: {}", path.display()));
             return;
         }
-        match self.open_path(path, false) {
+        match self.open_path(path, true) {
             Ok(()) => self.error = None,
             Err(error) => self.error = Some(error),
         }

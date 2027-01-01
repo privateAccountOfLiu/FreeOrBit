@@ -26,14 +26,30 @@ pub(crate) enum ReloadChoice {
 pub(crate) struct SessionDialogs {
     close: Option<CloseTarget>,
     reload: Option<SessionId>,
+    keep: Option<SessionId>,
 }
 
 impl SessionDialogs {
+    pub(crate) fn is_pending(&self) -> bool {
+        self.close.is_some() || self.reload.is_some()
+    }
+
+    pub(crate) fn closing_others(&self) -> Option<SessionId> {
+        self.keep
+    }
+
+    pub(crate) fn continue_closing_others(&mut self, keep: SessionId) {
+        self.keep = Some(keep);
+    }
+
     pub(crate) fn request_close(&mut self, session: SessionId) {
+        self.keep = None;
         self.close = Some(CloseTarget::Session(session));
     }
 
     pub(crate) fn request_exit(&mut self) {
+        self.keep = None;
+        self.reload = None;
         self.close = Some(CloseTarget::Application);
     }
 
@@ -54,6 +70,7 @@ impl SessionDialogs {
     }
 
     pub(crate) fn dismiss_close(&mut self) {
+        self.keep = None;
         self.close = None;
     }
 
@@ -68,6 +85,9 @@ impl SessionDialogs {
         document_name: Option<&str>,
     ) -> Option<CloseChoice> {
         let target = self.close?;
+        if context.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            return Some(CloseChoice::Cancel);
+        }
         let name = match target {
             CloseTarget::Session(_) => document_name.unwrap_or("document"),
             CloseTarget::Application => match language {
@@ -79,7 +99,10 @@ impl SessionDialogs {
             Language::English => {
                 format!("Changes to {name} will be lost if you do not save them.")
             }
-            Language::SimplifiedChinese => format!("如果不保存，对{name}的更改将会丢失。"),
+            Language::SimplifiedChinese => match target {
+                CloseTarget::Application => "如果不保存，所有文档的未保存更改都将丢失。".to_owned(),
+                CloseTarget::Session(_) => format!("如果不保存，对“{name}”的更改将会丢失。"),
+            },
         };
         let mut choice = None;
         widgets::fixed_footer_modal_window(
@@ -88,7 +111,9 @@ impl SessionDialogs {
             Vec2::new(430.0, 208.0),
         )
         .id(egui::Id::new("unsaved_changes_dialog_v3"))
+        .order(egui::Order::Foreground)
         .show(context, |ui| {
+            ui.memory_mut(|memory| memory.set_modal_layer(ui.layer_id()));
             widgets::dialog_body_scroll(ui, "unsaved_changes_dialog_body", 56.0, |ui| {
                 widgets::dialog_header(
                     ui,
@@ -140,13 +165,16 @@ impl SessionDialogs {
         document_name: Option<&str>,
     ) -> Option<ReloadChoice> {
         let session = self.reload?;
+        if context.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            return Some(ReloadChoice::Cancel);
+        }
         let name = document_name.unwrap_or("document");
         let detail = match language {
             Language::English => {
                 format!("Reloading {name} from disk will discard all unsaved changes.")
             }
             Language::SimplifiedChinese => {
-                format!("从磁盘重新加载{name}将放弃所有未保存的更改。")
+                format!("从磁盘重新加载“{name}”将放弃所有未保存的更改。")
             }
         };
         let mut choice = None;
@@ -156,7 +184,9 @@ impl SessionDialogs {
             Vec2::new(430.0, 208.0),
         )
         .id(egui::Id::new("reload_file_dialog_v3"))
+        .order(egui::Order::Foreground)
         .show(context, |ui| {
+            ui.memory_mut(|memory| memory.set_modal_layer(ui.layer_id()));
             widgets::dialog_body_scroll(ui, "reload_file_dialog_body", 56.0, |ui| {
                 widgets::dialog_header(
                     ui,

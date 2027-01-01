@@ -47,6 +47,11 @@ impl FreeOrBitApp {
     }
 
     pub(in crate::app) fn handle_input(&mut self, context: &egui::Context) {
+        // A confirmation owns keyboard input, including Escape. Prevent
+        // paste/delete and tab shortcuts from changing the pending document.
+        if self.session_dialogs.is_pending() {
+            return;
+        }
         let route = input_router::route(context, self.command_palette.is_open());
         let editor_visible = self.panels.visible(crate::ui::dock::DockTab::Documents);
         if !editor_visible && route.action.is_some_and(input_router::editor_shortcut) {
