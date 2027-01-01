@@ -81,9 +81,20 @@ The broader reference workflow is described in the
 
 One command per line. Empty lines and lines beginning with `#` are ignored.
 Offsets, lengths and byte values accept bounded unsigned expressions. Besides
-decimal and `0x` hexadecimal integers, expressions support `$NAME`,
+decimal, `0x` hexadecimal, `0b` binary and `0o` octal integers, expressions support `$NAME`,
 parentheses, `+ - * / %`, bitwise `& | ^`, shifts `<< >>`, comparisons,
 numeric `!`, short-circuit `&&` / `||`, and conditional `?:`.
+
+Use a single `_` between integer digits for readability. Integer expression
+helpers are shared with [JSON templates](../templates/README.md). They include
+`min`, `max`, `clamp`, `bits` (low bit first), `ceil_div` for nonnegative
+sizes and `align_up` for power-of-two boundaries. All-unsigned arguments
+produce a checked unsigned result. Signed inputs require a result fitting i64.
+
+```text
+let word align_up(ceil_div(9,2),4)
+assert_value bits(0b1111_1111,4,4)==0o17 && clamp($word,1,16)==8
+```
 
 ## Reusable scalar types and integer enums
 

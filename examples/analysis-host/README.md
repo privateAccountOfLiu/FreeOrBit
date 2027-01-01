@@ -1,8 +1,8 @@
 # Read-only analysis host (JSON Lines)
 
-This reference adapter tests the boundary a future MCP integration can call.
-It is **not an MCP server**. There is no network listener, source discovery,
-write-back, client-selected path, or access to the desktop's open documents.
+This JSON Lines adapter shares the analysis host with the
+[MCP stdio service](../mcp-stdio/README.md). It accepts versioned host
+requests directly. Only the operator can select the startup file.
 
 ```powershell
 cargo build -p freeorbit-core --example analysis_host --release --jobs 1 --target-dir dist
@@ -20,8 +20,11 @@ response per line. EOF closes the host. CRLF is accepted. Malformed JSON and
 invalid operations produce a fault without ending the session. An over-limit
 line emits `limit_exceeded` and closes the stream without draining the rest.
 
-```json
+```jsonl
 {"version":1,"operation":{"kind":"describe"}}
+{"version":1,"operation":{"kind":"read_bytes","request":{"offset":0,"length":4}}}
+{"version":1,"operation":{"kind":"analyze_static","request":{}}}
+{"version":1,"operation":{"kind":"search_strings","request":{"region":"RT_DIALOG","page_size":8}}}
 ```
 
 Success replies contain `version: 1`, `status: "ok"` and a `payload` with
@@ -31,6 +34,10 @@ strings. Byte offsets and counts are exact JSON integers; use a decoder
 that preserves `u64` rather than routing them through floating point.
 
 - `describe` reports the bound source fingerprint, kind and address space.
+- `read_bytes`, `validate_template`, `analyze_static` and `search_strings` accept
+  the corresponding [MCP arguments](../mcp-stdio/README.md) in `request`.
+  Supply `{}` to use defaults for the two static-analysis operations.
+  These requests preserve the current template and page cursors.
 - `run_script` takes the existing `ScriptRequest` shape as `request`; only
   read-only execution is allowed. Libraries must be supplied as text, not
   opened by the adapter. It returns typed values and observations, never

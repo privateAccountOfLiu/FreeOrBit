@@ -1,3 +1,4 @@
+mod resources;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -151,6 +152,9 @@ pub fn analyze_static(
     mut string_options: StringExtractionOptions,
     cancellation: Option<&AtomicBool>,
 ) -> Result<StaticAnalysisReport, StaticAnalysisError> {
+    if cancellation.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+        return Err(DocumentError::Cancelled.into());
+    }
     let header = view.read(0, view.len().min(512) as usize)?;
     let parsed_pe = header
         .starts_with(b"MZ")
@@ -175,19 +179,47 @@ pub fn analyze_static(
     };
     let pe = parsed_pe
         .as_ref()
-        .and_then(|image| analyze_pe(view, image, cancellation).ok());
+        .map(|image| analyze_pe(view, image, cancellation))
+        .transpose()?;
     let (md5, sha1, sha256) = calculate_hashes(view, cancellation)?;
 
     if byte_order == "Little endian" && format != StaticFormat::Unknown {
         string_options.include_utf16_big_endian = false;
     }
     string_options.mode = StringExtractionMode::StaticAnalysis;
-    string_options.ranges = static_string_ranges(view, format, pe.as_ref());
+    let mut resources = if let Some(image) = parsed_pe.as_ref() {
+        resources::scan(view, image, &string_options, cancellation)?
+    } else {
+        resources::Resources::default()
+    };
+    let maximum = string_options.maximum_results.clamp(1, 1_000_000);
+    let minimum = string_options.minimum_characters.clamp(2, 4096);
+    let include_utf8 = string_options.include_utf8;
+    string_options.ranges =
+        resources.exclude_payloads(static_string_ranges(view, format, pe.as_ref()));
     string_options.fallback_to_entire_view = format == StaticFormat::Unknown;
     let mut strings = extract_strings(view, string_options, cancellation, None)?;
     if let (Some(image), Some(pe)) = (parsed_pe.as_ref(), pe.as_ref()) {
         retain_pe_evidenced_wide_strings(view, image, &mut strings, cancellation)?;
-        merge_metadata_strings(&mut strings, pe);
+        if include_utf8 {
+            merge_metadata_strings(&mut strings, pe, minimum);
+        }
+        strings.scanned_bytes = strings
+            .scanned_bytes
+            .saturating_add(resources.decoded_bytes);
+        strings.scanned_regions += resources.decoded_regions;
+        strings.truncated |= resources.truncated;
+        strings.strings.extend(resources.strings);
+        strings
+            .strings
+            .sort_by_key(|item| (item.offset, item.encoding.name()));
+        strings.strings.dedup_by(|a, b| {
+            a.offset == b.offset && a.encoding == b.encoding && a.value == b.value
+        });
+        if strings.strings.len() > maximum {
+            strings.strings.truncate(maximum);
+            strings.truncated = true;
+        }
     }
 
     Ok(StaticAnalysisReport {
@@ -651,7 +683,14 @@ fn static_string_ranges(
     };
     ranges.retain(|range| range.start < range.end);
     ranges.sort_by_key(|range| range.start);
-    ranges.dedup_by(|left, right| left.start == right.start && left.end == right.end);
+    // A malformed section map can point many overlapping segments at the
+    // same payload. Visit each byte once and keep the first section label.
+    let mut consumed = 0;
+    ranges.retain_mut(|range| {
+        range.start = range.start.max(consumed);
+        consumed = consumed.max(range.end);
+        range.start < range.end
+    });
     ranges.truncate(MAX_STATIC_RANGES);
     ranges
 }
@@ -683,7 +722,11 @@ fn elf_string_ranges(view: &dyn ByteView, header: &[u8]) -> Vec<StringExtraction
     let mut ranges = Vec::new();
     for index in 0..count {
         let offset = program_offset.saturating_add((index * entry_size) as u64);
-        let Ok(entry) = view.read(offset, entry_size) else {
+        let size = if class == 32 { 32 } else { 56 };
+        if entry_size < size {
+            break;
+        }
+        let Ok(entry) = view.read(offset, size) else {
             break;
         };
         let program_type = read_int(&entry, 0, 4, big_endian).unwrap_or_default();
@@ -729,17 +772,18 @@ fn macho_string_ranges(view: &dyn ByteView, header: &[u8]) -> Vec<StringExtracti
         };
         let command = read_int(&command_header, 0, 4, big_endian).unwrap_or_default() as u32;
         let command_size = read_int(&command_header, 4, 4, big_endian).unwrap_or_default();
-        if command_size < 8 {
+        if command_size < 8 || command_size > view.len().saturating_sub(command_offset) {
             break;
         }
-        let Ok(command_bytes) = view.read(command_offset, command_size as usize) else {
+        // Only read the segment header, never an attacker-sized command body.
+        let Ok(command_bytes) = view.read(command_offset, command_size.min(72) as usize) else {
             break;
         };
         if command == if class == 64 { 0x19 } else { 0x1 } {
             let (file_offset, file_size, protection_offset) = if class == 64 {
-                (32, 40, 48)
+                (40, 48, 60)
             } else {
-                (32, 36, 40)
+                (32, 36, 44)
             };
             let start =
                 read_int(&command_bytes, file_offset, class / 8, big_endian).unwrap_or_default();
@@ -779,7 +823,7 @@ fn calculate_hashes(
         let wanted = (view.len() - offset).min(IO_CHUNK_SIZE as u64) as usize;
         let read = view.read_into(offset, &mut buffer[..wanted])?;
         if read == 0 {
-            break;
+            return Err(DocumentError::OutOfBounds);
         }
         md5.update(&buffer[..read]);
         sha1.update(&buffer[..read]);
@@ -969,7 +1013,11 @@ fn mark_external_references(
     }
 }
 
-fn merge_metadata_strings(result: &mut StringExtractionResult, pe: &PeStaticAnalysis) {
+fn merge_metadata_strings(
+    result: &mut StringExtractionResult,
+    pe: &PeStaticAnalysis,
+    minimum: usize,
+) {
     let mut metadata = Vec::new();
     if let (Some(offset), Some(path)) = (pe.pdb_path_file_offset, pe.pdb_path.as_deref()) {
         metadata.push(metadata_string(offset, path, "PE Debug / PDB"));
@@ -992,17 +1040,15 @@ fn merge_metadata_strings(result: &mut StringExtractionResult, pe: &PeStaticAnal
             metadata.push(metadata_string(offset, forwarder, "PE Export"));
         }
     }
+    metadata.retain(|s| s.character_count >= minimum);
     let metadata_keys = metadata
         .iter()
-        .map(|item| (item.offset, item.encoding, item.value.clone()))
+        .map(|item| (item.offset, item.encoding, item.value.as_str()))
         .collect::<HashSet<_>>();
     result
         .strings
-        .retain(|item| !metadata_keys.contains(&(item.offset, item.encoding, item.value.clone())));
+        .retain(|item| !metadata_keys.contains(&(item.offset, item.encoding, item.value.as_str())));
     result.strings.extend(metadata);
-    result
-        .strings
-        .sort_by_key(|item| (item.offset, item.encoding.name(), item.value.clone()));
 }
 
 fn metadata_string(offset: u64, value: &str, region: &str) -> ExtractedString {

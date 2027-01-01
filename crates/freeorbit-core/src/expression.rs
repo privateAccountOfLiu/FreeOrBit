@@ -39,6 +39,27 @@ pub(crate) trait Semantics {
         Err("member access is not available in unsigned template expressions".into())
     }
 }
+/// Split a radix prefix and validate separators before removing them.
+/// Plain literals borrow their original text, including the common decimal case.
+pub(crate) fn integer_literal(source: &str) -> Result<(std::borrow::Cow<'_, str>, u32), String> {
+    let (digits, radix) = match source.as_bytes() {
+        [b'0', b'x' | b'X', ..] => (&source[2..], 16),
+        [b'0', b'b' | b'B', ..] => (&source[2..], 2),
+        [b'0', b'o' | b'O', ..] => (&source[2..], 8),
+        _ => (source, 10),
+    };
+    if !digits.contains('_') {
+        return Ok((digits.into(), radix));
+    }
+    if digits
+        .split('_')
+        .any(|part| part.is_empty() || !part.chars().all(|c| c.is_digit(radix)))
+    {
+        return Err(format!("invalid integer separator in {source:?}"));
+    }
+    Ok((digits.replace('_', "").into(), radix))
+}
+
 mod parser;
 mod program;
 use program::{Key, Node, Program};

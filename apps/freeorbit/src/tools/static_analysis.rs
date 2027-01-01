@@ -73,10 +73,18 @@ impl StaticAnalysisState {
     }
 }
 
+#[derive(Debug)]
+struct FilteredStrings {
+    filter: String,
+    address_base: Option<u64>,
+    indices: Vec<usize>,
+}
+
 /// Analysis output is independent of editable filters and table geometry.
 #[derive(Debug)]
 pub(crate) struct StaticAnalysisCache {
     results: Vec<ExtractedString>,
+    visible: Option<FilteredStrings>,
     scanned_revision: Option<u64>,
     scanned_source_generation: Option<u64>,
     scanned_bytes: u64,
@@ -90,6 +98,7 @@ impl Default for StaticAnalysisCache {
     fn default() -> Self {
         Self {
             results: Vec::new(),
+            visible: None,
             scanned_revision: None,
             scanned_source_generation: None,
             scanned_bytes: 0,
@@ -109,6 +118,7 @@ impl StaticAnalysisCache {
         revision: u64,
         source_generation: u64,
     ) {
+        self.visible = None;
         self.results = std::mem::take(&mut report.strings.strings);
         self.scanned_bytes = report.strings.scanned_bytes;
         self.scanned_regions = report.strings.scanned_regions;

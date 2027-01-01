@@ -22,12 +22,77 @@ pub struct AnalysisHostRequest {
 )]
 pub enum AnalysisHostOperation {
     Describe,
+    ReadBytes(ByteRangeQuery),
+    ValidateTemplate(TemplateCheck),
+    AnalyzeStatic(StaticQuery),
+    SearchStrings(StringQuery),
     ParseTemplate(TemplateParseRequest),
     OpenTemplateArray(Box<TemplateArrayOpenRequest>),
     RunScript(ScriptRequest),
     ReadArrayPage(AnalysisPageQuery),
     GetAnalysis(AnalysisReference),
     CloseAnalysis(AnalysisReference),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TemplateCheck {
+    pub template: crate::TemplateDocument,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ByteRangeQuery {
+    pub offset: u64,
+    pub length: usize,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StaticQuery {
+    #[serde(default)]
+    pub minimum_characters: Option<usize>,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StringQuery {
+    #[serde(default)]
+    pub minimum_characters: Option<usize>,
+    #[serde(default)]
+    pub contains: String,
+    #[serde(default)]
+    pub region: String,
+    #[serde(default)]
+    pub case_sensitive: bool,
+    #[serde(default)]
+    pub kind: Option<crate::StringKind>,
+    #[serde(default)]
+    pub encoding: Option<crate::StringEncoding>,
+    #[serde(default)]
+    pub start: usize,
+    #[serde(default)]
+    pub page_size: Option<usize>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StaticSummary {
+    pub format: String,
+    pub architecture: String,
+    pub byte_order: String,
+    pub bitness: Option<u8>,
+    pub file_size: u64,
+    pub md5: String,
+    pub sha1: String,
+    pub sha256: String,
+    pub minimum_characters: usize,
+    pub string_count: usize,
+    pub scanned_bytes: u64,
+    pub scanned_regions: usize,
+    pub truncated: bool,
+    pub sections: usize,
+    pub import_libraries: usize,
+    pub exports: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +122,29 @@ pub struct AnalysisPageQuery {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "result", rename_all = "snake_case")]
 pub enum AnalysisHostResult {
+    Bytes {
+        offset: u64,
+        length: usize,
+        hex: String,
+        ascii: String,
+    },
+    TemplateValid {
+        id: String,
+        name: String,
+        declared_span: u64,
+        fields: usize,
+        definitions: usize,
+        types: usize,
+    },
+    Static(Box<StaticSummary>),
+    Strings {
+        items: Vec<crate::ExtractedString>,
+        start: usize,
+        next_start: Option<usize>,
+        total: usize,
+        truncated: bool,
+        minimum_characters: usize,
+    },
     TemplateArray {
         analysis_id: u64,
         array: crate::TemplateArrayDescriptor,

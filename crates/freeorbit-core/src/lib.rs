@@ -14,6 +14,7 @@ mod integer_expr;
 mod number_text;
 pub use number_text::{NumberTextFormat, NumberTextSpec};
 mod jobs;
+pub mod mcp;
 mod name_scope;
 mod named_types;
 mod numeric_search;
@@ -146,8 +147,9 @@ pub use structure::{
 pub use structured_analysis::host::{
     AnalysisErrorCode, AnalysisFault, AnalysisHost, AnalysisHostOperation, AnalysisHostRequest,
     AnalysisHostResponse, AnalysisHostResult, AnalysisOutcome, AnalysisPageQuery,
-    AnalysisPageResult, AnalysisReference, MAX_ANALYSIS_HOST_LAYOUT_INDICES,
-    MAX_ANALYSIS_HOST_LINE_BYTES, TemplateArrayOpenRequest,
+    AnalysisPageResult, AnalysisReference, ByteRangeQuery, MAX_ANALYSIS_HOST_LAYOUT_INDICES,
+    MAX_ANALYSIS_HOST_LINE_BYTES, StaticQuery, StaticSummary, StringQuery,
+    TemplateArrayOpenRequest, TemplateCheck,
 };
 pub use structured_analysis::{
     MAX_STRUCTURED_ANALYSIS_REQUEST_JSON_BYTES, STRUCTURED_ANALYSIS_VERSION,

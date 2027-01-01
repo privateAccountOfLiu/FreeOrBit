@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "example.checked_packet",
+  "name": "Checked length and aligned payload",
+  "fields": [
+    {
+      "id": "packet", "name": "Packet", "at": 0,
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          { "id": "flags", "name": "Flags / size", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+          {
+            "id": "size", "name": "Payload size", "at": 0,
+            "kind": { "type": "local", "dtype": "u8", "value": {
+              "at": 0, "dtype": "u8", "field": "flags", "expr": "bits($raw, 0, 4)"
+            } }
+          },
+          {
+            "id": "fits", "name": "Check size", "at": 0,
+            "kind": {
+              "type": "assert",
+              "condition": {
+                "at": 0, "dtype": "u64le", "view_length": true,
+                "expr": "$n > 0 && align_up($pos + $n, 4) < $raw",
+                "sources": {
+                  "n": { "at": 0, "dtype": "u8", "field": "size" },
+                  "pos": { "at": 0, "dtype": "u64le", "cursor": true }
+                }
+              },
+              "message": "Payload, padding or trailer is missing"
+            }
+          },
+          {
+            "id": "payload", "name": "Payload", "at": 0,
+            "kind": { "type": "bytes", "display": "hex", "length": 15,
+              "length_from": { "at": 0, "dtype": "u8", "field": "size" }
+            }
+          },
+          { "id": "padding", "name": "Padding", "at": 0, "kind": { "type": "align", "boundary": 4 } },
+          { "id": "tail", "name": "Trailer", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } }
+        ]
+      }
+    }
+  ]
+}

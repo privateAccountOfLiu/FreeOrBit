@@ -328,6 +328,12 @@ pub enum TemplateFieldKind {
         dtype: ScalarType,
         value: TemplateValueSource,
     },
+    /// Require a predicate at the current cursor without consuming storage.
+    Assert {
+        condition: TemplateValueSource,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        message: Option<String>,
+    },
     /// Update the nearest lexical integer local, never a mapped file field.
     Assign {
         target: String,

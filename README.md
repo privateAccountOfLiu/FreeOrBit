@@ -1,8 +1,8 @@
 # FreeOrBit
 
-**2.0.1 · Windows x64**　[Download](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/2.0.1) · [Python 1.x source](https://github.com/privateAccountOfLiu/FreeOrBit/tree/legacy/python-1.x)
+**2.0.2 · Windows x64**　[Download](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/2.0.2) · [Python 1.x source](https://github.com/privateAccountOfLiu/FreeOrBit/tree/legacy/python-1.x)
 
-FreeOrBit 2.0.1 是基于 Rust 的十六进制编辑器和二进制分析工作台。下载 Windows x64 发行包，解压后直接运行 `FreeOrBit.exe`。如需使用旧版 Python 模板，请保留 [1.0.5](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/1.0.5)。
+FreeOrBit 2.0.2 是基于 Rust 的十六进制编辑器和二进制分析工作台。下载 Windows x64 发行包，解压后直接运行 `FreeOrBit.exe`。如需使用旧版 Python 模板，请保留 [1.0.5](https://github.com/privateAccountOfLiu/FreeOrBit/releases/tag/1.0.5)。
 
 ![FreeOrBit workbench](docs/workbench.png)
 
@@ -10,11 +10,13 @@ FreeOrBit is a high-performance binary editor and memory analysis workstation wr
 
 The editor provides a 64-bit virtualized hex view, streaming file access, piece-table editing, undo/redo, and atomic save/save-as behavior.
 
+可用 `FreeOrBit.exe --mcp-stdio "D:\Samples\packet.bin"` 启动只读分析服务。可通过 [MCP](examples/mcp-stdio/README.md) 分页筛选字符串、读取字节并校验[带断言的模板](templates/checked-packet.json)。[中文使用说明](docs/analysis-guide.zh-CN.md)包含客户端配置和测试数据。
+
 Structure analysis supports bounded PE DOS/NT/COFF/optional-header/section-table parsing, built-in recognition for common binary formats, and bounded declarative JSON templates. The runtime does not execute legacy Python templates. See `templates/README.md` and `templates/example-header.json`.
 
 PE metadata also drives RVA/file-offset mapping and entry-point disassembly with architecture and virtual-address detection for common Windows targets.
 
-The bounded script workspace supports typed integer/float/text/byte values and owned arrays/records, checked pure expressions and collection updates, reusable by-value functions, isolated locals, shared packed record/union/array types, aliases/integer enums/flags, statically linked external script libraries with aliased lexical namespaces and file-aware debugging, programmable nested field declarations, preview/apply and call-stack debugging; see [the script reference](docs/script-reference.md). Read-only collection observations are browsable in pages and preserve their full tagged values in plans/watches. Generated binary structures are navigable observations and do not replace JSON templates. JSON drafts support asynchronous preview and field-level debugging; see [the template debugger guide](docs/template-debugger.md). Format-specific examples remain external, opt-in templates or scripts, not built-in application branches. [Supported `.bt` declarations](examples/bt-import/README.md) can be imported into a JSON draft without executing the original template. The [analysis host](examples/analysis-host/README.md) provides local JSON Lines; the separate [read-only MCP stdio example](examples/mcp-stdio/README.md) adapts that host for MCP clients.
+The bounded script workspace supports typed integer/float/text/byte values and owned arrays/records, checked pure expressions and collection updates, reusable by-value functions, isolated locals, shared packed record/union/array types, aliases/integer enums/flags, statically linked external script libraries with aliased lexical namespaces and file-aware debugging, programmable nested field declarations, preview/apply and call-stack debugging; see [the script reference](docs/script-reference.md). Read-only collection observations are browsable in pages and preserve their full tagged values in plans/watches. Generated binary structures are navigable observations and do not replace JSON templates. JSON drafts support asynchronous preview and field-level debugging; see [the template debugger guide](docs/template-debugger.md). Format-specific examples remain external, opt-in templates or scripts, not built-in application branches. [Supported `.bt` declarations](examples/bt-import/README.md) can be imported into a JSON draft without executing the original template. The [analysis host](examples/analysis-host/README.md) provides local JSON Lines; the [MCP stdio service](examples/mcp-stdio/README.md) shares the same host.
 
 Fixed-layout JSON `paged_array` fields support background, bounded tree pages in both installed templates and unapplied draft previews. `layout_array` fields browse variable-size programmable records with private checkpoints, bounded resumable indexing and Pause/Resume. Nested arrays can reserve storage or defer dependent fields until the index verifies their end. Draft pages and executable-layout records are read-only and discarded when their source, document or editor lifetime changes. See the [desktop examples](examples/layout-array/README.md), including the [deferred trailer](examples/layout-array/deferred/README.md). Scripts separately support [on-demand local views](examples/scripts/lazy-arrays/README.md) with exact indexed reads, owned record values and optional publication of their byte ranges.
 

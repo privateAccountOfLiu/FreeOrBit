@@ -151,7 +151,7 @@ impl<'a, S: Semantics> Parser<'a, '_, S> {
                         && matches!(byte, b'+' | b'-')
                         && self.position > start
                         && matches!(self.source.as_bytes()[self.position - 1], b'e' | b'E');
-                    if byte.is_ascii_alphanumeric() || byte == b'.' || sign {
+                    if byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_') || sign {
                         self.position += 1;
                     } else {
                         break;

@@ -53,7 +53,9 @@ jobs:
 
       - name: MCP stdio smoke
         shell: pwsh
-        run: ./scripts/smoke-mcp-stdio.ps1
+        run: |
+          ./scripts/smoke-mcp-stdio.ps1
+          ./scripts/smoke-mcp-stdio.ps1 -Desktop -Executable dist/release/freeorbit.exe
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,4 +1,4 @@
-param([string]$Executable = 'dist/release/examples/mcp_stdio.exe')
+param([string]$Executable = 'dist/release/examples/mcp_stdio.exe', [switch]$Desktop)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -6,6 +6,7 @@ $data = Join-Path $root 'examples/layout-array/deferred/data.txt'
 $templatePath = Join-Path $root 'templates/layout-deferred-array.json'
 $before = (Get-FileHash -LiteralPath $data -Algorithm SHA256).Hash
 $start = [Diagnostics.ProcessStartInfo]::new((Resolve-Path -LiteralPath $Executable).Path)
+if ($Desktop) { $start.ArgumentList.Add('--mcp-stdio') }
 $start.ArgumentList.Add($data)
 $start.UseShellExecute = $false
 $start.CreateNoWindow = $true
@@ -50,9 +51,21 @@ try {
         throw 'MCP protocol negotiation failed'
     }
     Send-Message @{ method = 'notifications/initialized' }
+    $resources = Invoke-Request 'resources' 'resources/list'
+    if ($null -eq $init.result.capabilities.resources -or $resources.result.resources.Count -ne 2) { throw 'Missing template resources' }
+    foreach ($resource in $resources.result.resources) {
+        $read = Invoke-Request $resource.name 'resources/read' @{uri = $resource.uri}
+        $json = $read.result.contents[0].text | ConvertFrom-Json -Depth 100
+        if ($resource.name -eq 'checked-packet.json') {
+            $sample = Invoke-Tool 'validate_template' @{ template = $json }
+            if ($sample.isError -or $sample.structuredContent.payload.result.id -ne 'example.checked_packet') { throw 'Invalid embedded template' }
+        } elseif (-not $json.'$defs'.field) { throw 'Invalid embedded schema' }
+    }
+    $missing = Invoke-Request 'missing' 'resources/read' @{uri = 'file:///outside.json'}
+    if ($missing.error.code -ne -32002) { throw 'MCP accepted a non-embedded resource' }
     $list = Invoke-Request 'catalog' 'tools/list'
     $tools = $list.result.tools
-    if ($tools.Count -ne 7 -or @($tools | Where-Object { $_.inputSchema.type -ne 'object' -or -not $_.annotations.readOnlyHint }).Count -ne 0) {
+    if ($tools.Count -ne 11 -or @($tools | Where-Object { $_.inputSchema.type -ne 'object' -or -not $_.annotations.readOnlyHint }).Count -ne 0) {
         throw 'Unexpected tool catalog'
     }
     $describe = Invoke-Tool 'describe_source'
@@ -67,6 +80,19 @@ try {
     $parsed = Invoke-Tool 'parse_template' @{ template = $template }
     $record = $parsed.structuredContent.payload.result
     if ($parsed.isError -or $record.analysis.status -ne 'deferred') { throw 'Expected a deferred analysis' }
+    $bytes = Invoke-Tool 'read_bytes' @{ offset = 1; length = 3 }
+    if ($bytes.isError -or $bytes.structuredContent.payload.result.hex -ne '334243') { throw 'Byte inspection failed' }
+    $badRange = Invoke-Tool 'read_bytes' @{ offset = 0; length = 4097 }
+    if (-not $badRange.isError) { throw 'Oversized byte request accepted' }
+    $summary = Invoke-Tool 'analyze_static'
+    if ($summary.isError -or $summary.structuredContent.payload.result.sha256 -ne $before) { throw 'Static summary mismatch' }
+    $page = Invoke-Tool 'search_strings' @{ page_size = 1; contains = 'BCD'; encoding = 'utf8' }
+    if ($page.isError -or $page.structuredContent.payload.result.total -ne 0) { throw 'Unexpected unterminated short text' }
+    $checked = Get-Content -LiteralPath (Join-Path $root 'templates/checked-packet.json') -Raw | ConvertFrom-Json -Depth 100
+    $validation = Invoke-Tool 'validate_template' @{ template = $checked }
+    if ($validation.isError -or $validation.structuredContent.payload.result.id -ne 'example.checked_packet') { throw 'Template validation failed' }
+    $math = Invoke-Tool 'run_script' @{source = "let word align_up(ceil_div(9,2),4)`nassert_value bits(0b1111_1111,4,4)==0o17 && 1_024==0x4_00 && clamp(`$word,1,16)==8"}
+    if ($math.isError -or $math.structuredContent.payload.result.values.word.value -ne 8) { throw "Script layout helpers failed: $($math.content.text)" }
     $query = @{
         analysis_id = $record.analysis_id; path = 'frame.packet.records'; start = 2; page_size = 1
         budget = @{ records = 1; statements = 1000; bytes_read = 64 }
@@ -423,7 +449,7 @@ try {
     $process.StandardInput.Close()
     if (-not $process.WaitForExit(10000) -or $process.ExitCode -ne 0) { throw 'MCP server did not exit cleanly' }
     if ((Get-FileHash -LiteralPath $data -Algorithm SHA256).Hash -ne $before) { throw 'Source bytes changed' }
-    Write-Output 'MCP stdio passed: negotiation, seven read-only tools, bound source, deferred/presented/uniform paging, published child lifetime, cached/lazy inputs, predicate loops/assertions, structured module/layout diagnostics, scalar raw/display separation, raw typed scripts, position-aware EOF and reserved-window parsing, read-only permissions, close and EOF.'
+    Write-Output 'MCP stdio passed: negotiation, eleven read-only tools, range and static inspection, checked template assertions and layout helpers, bound source, deferred/presented/uniform paging, published child lifetime, cached/lazy inputs, predicate loops/assertions, structured module/layout diagnostics, scalar raw/display separation, raw typed scripts, position-aware EOF and reserved-window parsing, read-only permissions, close and EOF.'
 } finally {
     if (-not $process.HasExited) { $process.Kill() }
     $process.Dispose()

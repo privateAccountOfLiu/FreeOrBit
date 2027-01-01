@@ -7,8 +7,45 @@ use crate::ui::{
     theme,
 };
 
-use super::super::StaticAnalysisStatus;
+use super::super::{FilteredStrings, StaticAnalysisCache, StaticAnalysisStatus};
+
 use super::{StaticAnalysisState, StaticAnalysisView};
+
+impl StaticAnalysisCache {
+    fn refresh_visible(&mut self, filter: &str, address_base: Option<u64>) {
+        if self
+            .visible
+            .as_ref()
+            .is_some_and(|view| view.filter == filter && view.address_base == address_base)
+        {
+            return;
+        }
+        let indices = self
+            .results()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, item)| {
+                string_result_matches(item, address_base, filter).then_some(index)
+            })
+            .collect();
+        self.visible = Some(FilteredStrings {
+            filter: filter.to_owned(),
+            address_base,
+            indices,
+        });
+    }
+}
+
+fn row_preview(value: &str) -> std::borrow::Cow<'_, str> {
+    if !value.contains(['\r', '\n', '\t']) {
+        return value.into();
+    }
+    value
+        .replace("\r\n", "\n")
+        .replace(['\r', '\n'], " ↵ ")
+        .replace('\t', "    ")
+        .into()
+}
 
 impl StaticAnalysisState {
     pub(super) fn strings_ui(
@@ -95,15 +132,8 @@ impl StaticAnalysisState {
                     .cache
                     .is_current(document_revision, view.source_generation);
                 let filter = state.filter.trim().to_lowercase();
-                let visible = state
-                    .cache
-                    .results()
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, item)| {
-                        string_result_matches(item, address_base, &filter).then_some(index)
-                    })
-                    .collect::<Vec<_>>();
+                state.cache.refresh_visible(&filter, address_base);
+                let visible = &state.cache.visible.as_ref().expect("updated above").indices;
                 let summary = match language {
                     Language::English => format!(
                         "{}{} strings · {} regions · {} scanned{}",
@@ -299,8 +329,11 @@ impl StaticAnalysisState {
                                         base.saturating_add(item.offset)
                                     });
                                     let row_rect = response.rect;
-                                    response
-                                        .on_hover_text(format!("0x{address:X}\n{}", item.value));
+                                    response.on_hover_ui(|ui| {
+                                        let region = item.region.as_deref().unwrap_or_default();
+                                        ui.monospace(format!("0x{address:X}  {region}"));
+                                        ui.label(&item.value);
+                                    });
                                     let painter = ui.painter();
                                     let address_text = addresses.format(address);
                                     table.paint(
@@ -351,7 +384,7 @@ impl StaticAnalysisState {
                                         painter,
                                         row_rect,
                                         5,
-                                        &item.value,
+                                        &row_preview(&item.value),
                                         FontId::monospace(11.0),
                                         colors.text,
                                     );
@@ -409,7 +442,7 @@ pub(super) fn string_result_matches(
             .contains(filter)
         || string_kind_label(item.kind, Language::SimplifiedChinese).contains(filter)
         || item.encoding.name().to_ascii_lowercase().contains(filter)
-        || format!("{address:X}").to_ascii_lowercase().contains(filter)
+        || format!("{address:x}").contains(filter)
         || item.character_count.to_string().contains(filter)
 }
 
@@ -435,5 +468,43 @@ fn string_kind_label(kind: StringKind, language: Language) -> &'static str {
         (StringKind::CommandLine, Language::SimplifiedChinese) => "命令行",
         (StringKind::Guid, Language::SimplifiedChinese) => "GUID",
         (StringKind::Hash, Language::SimplifiedChinese) => "哈希",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use freeorbit_core::{Document, MemorySource, StringExtractionOptions, analyze_static};
+    use std::sync::Arc;
+
+    #[test]
+    fn resource_preview_preserves_text_and_fits_a_single_row() {
+        assert_eq!(
+            row_preview("打开\tCtrl+O\r\n下一行"),
+            "打开    Ctrl+O ↵ 下一行"
+        );
+        assert!(matches!(row_preview("中文"), std::borrow::Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn filtered_indices_track_base_and_report_replacement() {
+        let document = Document::new(Arc::new(MemorySource::new(
+            b"first-text\0second-text\0".to_vec(),
+        )));
+        let mut report =
+            analyze_static(&document, StringExtractionOptions::default(), None).unwrap();
+        report.strings.strings[1].region = Some("PE RT_MENU #1".to_owned());
+        let mut cache = StaticAnalysisCache::default();
+        cache.accept_report(report.clone(), 0, 0);
+        cache.refresh_visible("12340000", Some(0x12340000));
+        assert_eq!(cache.visible.as_ref().unwrap().indices, [0]);
+        cache.refresh_visible("12340000", None);
+        assert!(cache.visible.as_ref().unwrap().indices.is_empty());
+        cache.refresh_visible("region:rt_menu", None);
+        assert_eq!(cache.visible.as_ref().unwrap().indices, [1]);
+        report.strings.strings.clear();
+        cache.accept_report(report, 1, 0);
+        cache.refresh_visible("region:rt_menu", None);
+        assert!(cache.visible.as_ref().unwrap().indices.is_empty());
     }
 }

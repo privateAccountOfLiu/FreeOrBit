@@ -344,6 +344,7 @@ pub(super) fn kind_label(kind: &TemplateFieldKind) -> String {
         return name.clone();
     }
     match kind {
+        TemplateFieldKind::Assert { .. } => "assert",
         TemplateFieldKind::Local { .. } => "local",
         TemplateFieldKind::Assign { .. } => "assign",
         TemplateFieldKind::Loop { .. } => "loop",

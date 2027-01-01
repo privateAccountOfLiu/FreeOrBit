@@ -1,6 +1,7 @@
 //! Bounded unsigned semantics; syntax is shared with typed script expressions.
 use crate::expression::{self, Semantics};
 use std::collections::BTreeMap;
+pub(crate) mod builtins;
 mod resolved;
 mod signed;
 use resolved::Resolved;
@@ -59,10 +60,8 @@ impl Semantics for Unsigned<'_> {
         Ok(*value != 0)
     }
     fn literal(&mut self, source: &str) -> Result<u64, String> {
-        source
-            .strip_prefix("0x")
-            .or_else(|| source.strip_prefix("0X"))
-            .map_or_else(|| source.parse(), |hex| u64::from_str_radix(hex, 16))
+        let (digits, radix) = crate::expression::integer_literal(source)?;
+        u64::from_str_radix(&digits, radix)
             .map_err(|_| format!("invalid unsigned 64-bit integer {source:?}"))
     }
     fn variable(&mut self, name: &str) -> Result<u64, String> {
@@ -94,8 +93,10 @@ impl Semantics for Unsigned<'_> {
             ">>" if rhs < 64 => Some(value >> rhs), _ => None,
         }.ok_or_else(|| format!("invalid {operator} operation: overflow, underflow, zero divisor or shift outside 0..63"))
     }
-    fn call(&mut self, _: &str, _: Vec<u64>) -> Result<u64, String> {
-        Err("built-in calls are not available in unsigned template expressions".into())
+    fn call(&mut self, name: &str, args: Vec<u64>) -> Result<u64, String> {
+        let args = args.into_iter().map(i128::from).collect::<Vec<_>>();
+        u64::try_from(builtins::call(name, &args, self.syntax_only)?)
+            .map_err(|_| format!("{name} result outside unsigned 64-bit range"))
     }
 }
 

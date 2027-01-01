@@ -12,6 +12,7 @@ use std::{
 };
 
 mod faults;
+mod inspection;
 mod model;
 mod pages;
 mod template_arrays;
@@ -80,6 +81,7 @@ pub struct AnalysisHost<V> {
     session: SessionMetadata,
     binding: AnalysisDocumentBinding,
     active: Option<ActiveAnalysis>,
+    inspection: Option<inspection::Inspection>,
 }
 
 impl<V: ByteView> AnalysisHost<V> {
@@ -103,6 +105,7 @@ impl<V: ByteView> AnalysisHost<V> {
             session,
             binding,
             active: None,
+            inspection: None,
         })
     }
 
@@ -143,6 +146,7 @@ impl<V: ByteView> AnalysisHost<V> {
         if let Err(error) = check(&self.view, self.binding, cancel) {
             if error.code == AnalysisErrorCode::StaleSource {
                 self.active = None;
+                self.inspection = None;
             }
             return Err(error);
         }
@@ -152,6 +156,22 @@ impl<V: ByteView> AnalysisHost<V> {
                 kind: self.session.kind,
                 address_space: self.session.address_space,
             }),
+            AnalysisHostOperation::ReadBytes(query) => self.read_bytes(query, cancel),
+            AnalysisHostOperation::ValidateTemplate(request) => {
+                let template = compile_template(request.template).map_err(faults::template)?;
+                check(&self.view, self.binding, cancel)?;
+                let doc = template.document();
+                Ok(AnalysisHostResult::TemplateValid {
+                    id: doc.id.clone(),
+                    name: doc.name.clone(),
+                    declared_span: template.span(),
+                    fields: doc.fields.len(),
+                    definitions: doc.definitions.len(),
+                    types: doc.types.len(),
+                })
+            }
+            AnalysisHostOperation::AnalyzeStatic(query) => self.static_summary(query, cancel),
+            AnalysisHostOperation::SearchStrings(query) => self.search_strings(query, cancel),
             AnalysisHostOperation::RunScript(script) => {
                 let result = execute_structured_analysis(
                     &self.view,

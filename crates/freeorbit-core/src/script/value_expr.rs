@@ -72,22 +72,18 @@ impl Semantics for Values<'_> {
                     },
                 )?,
             }
-        } else if let Some(hex) = source
-            .strip_prefix("0x")
-            .or_else(|| source.strip_prefix("0X"))
+        } else if !source.starts_with("0x")
+            && !source.starts_with("0X")
+            && source.contains(['.', 'e', 'E'])
         {
-            u64::from_str_radix(hex, 16)
-                .map(ScriptValue::from)
-                .map_err(|_| "invalid unsigned integer")?
-        } else if source.contains(['.', 'e', 'E']) {
             let value = source.parse::<f64>().map_err(|_| "invalid float literal")?;
             if !value.is_finite() {
                 return Err("float literal is not finite".into());
             }
             ScriptValue::float(value)
         } else {
-            source
-                .parse::<u64>()
+            let (digits, radix) = crate::expression::integer_literal(source)?;
+            u64::from_str_radix(&digits, radix)
                 .map(ScriptValue::from)
                 .map_err(|_| "invalid unsigned integer")?
         };
@@ -259,6 +255,24 @@ impl Semantics for Values<'_> {
         self.bounded(result)
     }
     fn call(&mut self, name: &str, args: Vec<ScriptValue>) -> Result<ScriptValue, String> {
+        if crate::integer_expr::builtins::arity(name).is_some() {
+            let values = args
+                .iter()
+                .map(ScriptValue::integer)
+                .collect::<Result<Vec<_>, _>>()?;
+            let result = crate::integer_expr::builtins::call(name, &values, false)?;
+            let value = if args
+                .iter()
+                .all(|arg| matches!(arg, ScriptValue::Unsigned { .. }))
+            {
+                ScriptValue::from(u64::try_from(result).map_err(|_| "unsigned integer overflow")?)
+            } else {
+                ScriptValue::Signed {
+                    value: i64::try_from(result).map_err(|_| "signed integer overflow")?,
+                }
+            };
+            return self.bounded(value);
+        }
         if super::position::is_query(name) {
             if !args.is_empty() {
                 return Err(format!("{name} expects no arguments"));
@@ -415,11 +429,10 @@ fn builtin(name: &str, args: &[ScriptValue]) -> Result<ScriptValue, String> {
         },
         "u64" => {
             let value = match first {
-                ScriptValue::Text { value } => value
-                    .strip_prefix("0x")
-                    .or_else(|| value.strip_prefix("0X"))
-                    .map_or_else(|| value.parse::<u64>(), |hex| u64::from_str_radix(hex, 16))
-                    .map_err(|_| "invalid u64 text")?,
+                ScriptValue::Text { value } => {
+                    let (digits, radix) = crate::expression::integer_literal(value)?;
+                    u64::from_str_radix(&digits, radix).map_err(|_| "invalid u64 text")?
+                }
                 ScriptValue::Float { .. } => {
                     let n = first.number()?;
                     if n.fract() != 0.0 || !(0.0..18446744073709551616.0).contains(&n) {

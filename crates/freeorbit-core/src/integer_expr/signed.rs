@@ -1,5 +1,5 @@
 //! Checked wide intermediates for non-storage locals and relative cursor moves.
-//! Parsing, expression depth/work and call rejection share the common grammar.
+//! Parsing, expression depth/work and layout functions share the common grammar.
 use super::*;
 
 pub(crate) fn evaluate(source: &str, variables: &BTreeMap<String, i128>) -> Result<i128, String> {
@@ -53,10 +53,8 @@ impl Semantics for Signed<'_> {
         Ok(*value != 0)
     }
     fn literal(&mut self, source: &str) -> Result<i128, String> {
-        source
-            .strip_prefix("0x")
-            .or_else(|| source.strip_prefix("0X"))
-            .map_or_else(|| source.parse(), |hex| i128::from_str_radix(hex, 16))
+        let (digits, radix) = crate::expression::integer_literal(source)?;
+        i128::from_str_radix(&digits, radix)
             .map_err(|_| format!("invalid checked integer {source:?}"))
     }
     fn variable(&mut self, name: &str) -> Result<i128, String> {
@@ -108,7 +106,7 @@ impl Semantics for Signed<'_> {
             format!("invalid {op} operation: overflow, zero divisor or shift outside 0..63")
         })
     }
-    fn call(&mut self, _: &str, _: Vec<i128>) -> Result<i128, String> {
-        Err("calls are not available in checked template expressions".into())
+    fn call(&mut self, name: &str, args: Vec<i128>) -> Result<i128, String> {
+        builtins::call(name, &args, self.syntax_only)
     }
 }

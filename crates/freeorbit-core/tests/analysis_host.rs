@@ -412,3 +412,152 @@ fn versioned_faults_distinguish_bad_wire_syntax_permissions_and_limits() {
     assert!(!plan.values.contains_key("records"));
     assert!(plan.edits.is_empty());
 }
+
+#[test]
+fn byte_ranges_and_template_validation_are_strict_and_preserve_the_active_tree() {
+    let (mut h, signals) = host(DATA);
+    let (id, _) = deferred(&mut h);
+    signals.reads();
+    let mut doc: Value =
+        serde_json::from_str(include_str!("../../../templates/checked-packet.json")).unwrap();
+    let ready = success(call(
+        &mut h,
+        json!({"kind":"validate_template","request":{"template":doc}}),
+        None,
+    ));
+    assert!(matches!(
+        ready,
+        AnalysisHostResult::TemplateValid { fields: 1, .. }
+    ));
+    doc["fields"][0]["kind"]["fields"][2]["kind"]["condition"]["expr"] = json!("0 && bad(5)");
+    assert_eq!(
+        code(call(
+            &mut h,
+            json!({"kind":"validate_template","request":{"template":doc}}),
+            None
+        )),
+        AnalysisErrorCode::TemplateError
+    );
+    for request in [
+        json!({"offset":0,"length":0}),
+        json!({"offset":0,"length":4097}),
+        json!({"offset":u64::MAX,"length":2}),
+        json!({"offset":0,"length":1,"path":"other"}),
+    ] {
+        assert_eq!(
+            code(call(
+                &mut h,
+                json!({"kind":"read_bytes","request":request}),
+                None
+            )),
+            AnalysisErrorCode::InvalidRequest
+        );
+    }
+    assert!(signals.reads().is_empty());
+    let range = success(call(
+        &mut h,
+        json!({"kind":"read_bytes","request":{"offset":1,"length":3}}),
+        None,
+    ));
+    assert!(
+        matches!(range,AnalysisHostResult::Bytes{hex,ascii,..} if hex=="334243" && ascii=="3BC")
+    );
+    assert_eq!(signals.reads(), [(1, 3)]);
+    success(call(
+        &mut h,
+        json!({"kind":"analyze_static","request":{}}),
+        None,
+    ));
+    success(call(
+        &mut h,
+        json!({"kind":"get_analysis","request":{"analysis_id":id}}),
+        None,
+    ));
+}
+
+#[test]
+fn static_inspection_reuses_one_report_and_pages_filtered_unicode_without_rereading() {
+    let (mut h, signals) = host("示例文字\0Example Test\0OTHER\0eXample two\0".as_bytes());
+    let summary = success(call(
+        &mut h,
+        json!({"kind":"analyze_static","request":{}}),
+        None,
+    ));
+    let AnalysisHostResult::Static(info) = summary else {
+        panic!()
+    };
+    assert_eq!(info.sha256.len(), 64);
+    assert!(info.string_count >= 4);
+    assert!(!signals.reads().is_empty());
+    for (start, value, next) in [(0, "Example Test", Some(1)), (1, "eXample two", None)] {
+        let result = success(call(
+            &mut h,
+            json!({"kind":"search_strings","request":{"contains":"EXAMPLE","encoding":"utf8","kind":"generic","start":start,"page_size":1}}),
+            None,
+        ));
+        let AnalysisHostResult::Strings {
+            items,
+            total,
+            next_start,
+            ..
+        } = result
+        else {
+            panic!()
+        };
+        assert_eq!((total, next_start), (2, next));
+        assert_eq!(items[0].value, value);
+    }
+    let absent = success(call(
+        &mut h,
+        json!({"kind":"search_strings","request":{"region":"RT_MENU"}}),
+        None,
+    ));
+    assert!(matches!(
+        absent,
+        AnalysisHostResult::Strings { total: 0, .. }
+    ));
+    let page = success(call(
+        &mut h,
+        json!({"kind":"search_strings","request":{"contains":"示例"}}),
+        None,
+    ));
+    assert!(
+        matches!(page,AnalysisHostResult::Strings{items,..} if items[0].offset==0 && items[0].byte_length==12)
+    );
+    for request in [
+        json!({"page_size":0}),
+        json!({"page_size":65}),
+        json!({"minimum_characters":1}),
+        json!({"contains":"文".repeat(171)}),
+        json!({"region":"x".repeat(513)}),
+        json!({"kind":"unknown"}),
+        json!({"path":"C:/other"}),
+    ] {
+        assert_eq!(
+            code(call(
+                &mut h,
+                json!({"kind":"search_strings","request":request}),
+                None
+            )),
+            AnalysisErrorCode::InvalidRequest
+        );
+    }
+    assert!(signals.reads().is_empty());
+    success(call(
+        &mut h,
+        json!({"kind":"search_strings","request":{"minimum_characters":6}}),
+        None,
+    ));
+    assert!(!signals.reads().is_empty());
+    let search = json!({"kind":"search_strings","request":{"minimum_characters":6}});
+    assert_eq!(
+        code(call(&mut h, search.clone(), Some(&AtomicBool::new(true)))),
+        AnalysisErrorCode::Cancelled
+    );
+    signals.generation.store(1, Ordering::Relaxed);
+    assert_eq!(
+        code(call(&mut h, search, None)),
+        AnalysisErrorCode::StaleSource
+    );
+    assert!(signals.reads().is_empty());
+}

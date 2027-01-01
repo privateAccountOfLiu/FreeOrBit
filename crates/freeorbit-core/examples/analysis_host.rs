@@ -6,9 +6,6 @@ use std::{
     path::Path,
 };
 
-#[path = "common/selected_file.rs"]
-mod selected_file;
-
 fn main() {
     if let Err(error) = run() {
         eprintln!("Analysis host failed: {error}");
@@ -24,7 +21,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if args.next().is_some() {
         return Err(usage.into());
     }
-    let mut host = selected_file::open(Path::new(&path))?;
+    let mut host = mcp::open_snapshot(Path::new(&path))?;
     serve(
         &mut host,
         BufReader::new(io::stdin().lock()),

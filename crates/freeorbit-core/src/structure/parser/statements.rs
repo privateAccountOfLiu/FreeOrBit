@@ -31,6 +31,38 @@ impl Parser<'_> {
             None,
         )
     }
+    pub(super) fn parse_assertion(
+        &mut self,
+        field: &TemplateField,
+        condition: &TemplateValueSource,
+        message: Option<&str>,
+        base: u64,
+        offset: u64,
+        path: String,
+    ) -> StructureField {
+        // An assertion never contributes to a uniform stride. Only evaluate it
+        // when materializing the record, with its actual scoped bindings.
+        if !self.geometry {
+            match self.read_signed_value(base, condition, &path, "assert condition") {
+                Ok(0) => {
+                    self.diagnostic(
+                        &path,
+                        offset,
+                        message.unwrap_or("template assertion failed"),
+                    );
+                    return invalid_field(field, path, offset);
+                }
+                Err(status) => {
+                    let mut node = invalid_field(field, path, offset);
+                    node.status = status;
+                    return node;
+                }
+                Ok(_) => {}
+            }
+        }
+        self.completed_cursor = Some(offset);
+        statement(field, path, offset, "assert", "true".into(), None)
+    }
     pub(super) fn parse_local(
         &mut self,
         field: &TemplateField,

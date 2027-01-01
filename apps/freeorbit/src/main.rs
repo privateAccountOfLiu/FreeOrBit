@@ -15,6 +15,14 @@ use std::sync::Arc;
 use ui::theme;
 
 fn main() {
+    let mut arguments = std::env::args_os().skip(1);
+    if arguments.next().is_some_and(|arg| arg == "--mcp-stdio") {
+        if let Err(error) = freeorbit_core::mcp::run_stdio(arguments) {
+            eprintln!("FreeOrBit MCP: {error}");
+            std::process::exit(2);
+        }
+        return;
+    }
     install_panic_log();
     if let Err(error) = run() {
         write_startup_log(&format!("Startup error: {error:#}"));

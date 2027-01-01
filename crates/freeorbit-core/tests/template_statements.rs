@@ -520,3 +520,86 @@ fn assignments_update_retained_debug_watches_and_remain_zero_storage_events() {
     let assignment = observations.iter().find(|n| n.kind == "assign").unwrap();
     assert_eq!((assignment.size, assignment.unsigned_value), (0, Some(7)));
 }
+
+#[test]
+fn assertion_is_a_zero_width_guard_and_stops_the_sequence_before_following_io() {
+    for (expr, valid) in [
+        ("bits($raw,0,2) == 0 && ceil_div(9,4)==3", true),
+        ("$raw != 0", false),
+    ] {
+        let view = Trace::new(8);
+        let mut condition = named("tag", "u8");
+        condition["expr"] = json!(expr);
+        let guard = field(
+            "guard",
+            json!({"type":"assert","condition":condition,"message":"invalid packet tag"}),
+        );
+        let report = parse(
+            &view,
+            vec![sequence(
+                "root",
+                vec![scalar("tag", "u8"), guard, scalar("next", "u8")],
+            )],
+        );
+        if valid {
+            assert_eq!(
+                report.status,
+                FieldStatus::Complete,
+                "{:?}",
+                report.diagnostics
+            );
+            assert_eq!(report.fields[0].children.len(), 2);
+            assert_eq!(report.fields[0].children[1].offset, 1);
+            assert_eq!(*view.reads.lock().unwrap(), [(0, 1), (1, 1)]);
+        } else {
+            assert_ne!(report.status, FieldStatus::Complete);
+            assert!(
+                report
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.offset == 1 && d.message == "invalid packet tag")
+            );
+            assert_eq!(*view.reads.lock().unwrap(), [(0, 1)]);
+        }
+    }
+}
+
+#[test]
+fn checked_packet_parses_padding_or_rejects_truncation_with_a_named_diagnostic() {
+    let source = include_str!("../../../templates/checked-packet.json");
+    let compiled = load_template_json(source).unwrap();
+    for bytes in [
+        vec![0x82, 65, 66, 0, 33],
+        vec![0x82, 65, 66, 0],
+        vec![0x80, 65, 66, 0, 33],
+    ] {
+        let pass = bytes[0] == 0x82 && bytes.len() == 5;
+        let view = Document::new(std::sync::Arc::new(MemorySource::new(bytes)));
+        let report = parse_document_with_template(&view, &compiled, ParseLimits::default());
+        if pass {
+            assert_eq!(
+                report.status,
+                FieldStatus::Complete,
+                "{:?}",
+                report.diagnostics
+            );
+            let fields = &report.fields[0].children;
+            assert_eq!(fields.len(), 4);
+            assert_eq!(fields[1].size, 2);
+            assert_eq!(fields[3].offset, 4);
+        } else {
+            assert_ne!(report.status, FieldStatus::Complete);
+            assert!(
+                report
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.message.contains("Payload, padding or trailer"))
+            );
+        }
+    }
+    for invalid in ["", "bad\ntext", &"坏".repeat(171)] {
+        let mut document: Value = serde_json::from_str(source).unwrap();
+        document["fields"][0]["kind"]["fields"][2]["kind"]["message"] = json!(invalid);
+        assert!(load_template_json(&document.to_string()).is_err());
+    }
+}

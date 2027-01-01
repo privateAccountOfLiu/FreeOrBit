@@ -259,7 +259,10 @@ fn estimate_field(field: &TemplateField) -> Result<(u64, u64), TemplateError> {
                 .saturating_add(source_read_size(condition));
             Ok((nodes, reads))
         }
-        TemplateFieldKind::Local { value, .. }
+        TemplateFieldKind::Assert {
+            condition: value, ..
+        }
+        | TemplateFieldKind::Local { value, .. }
         | TemplateFieldKind::Assign { value, .. }
         | TemplateFieldKind::Seek { value, .. } => Ok((1, source_read_size(value))),
         TemplateFieldKind::PagedArray { count_from, .. }
@@ -921,7 +924,10 @@ fn field_source_span(field: &TemplateField) -> u64 {
     let length = match field.kind.layout() {
         TemplateFieldKind::Conditional { condition, .. } => source_span(condition),
         TemplateFieldKind::Loop { condition, .. } => source_span(condition),
-        TemplateFieldKind::Local { value, .. }
+        TemplateFieldKind::Assert {
+            condition: value, ..
+        }
+        | TemplateFieldKind::Local { value, .. }
         | TemplateFieldKind::Assign { value, .. }
         | TemplateFieldKind::Seek { value, .. } => source_span(value),
         TemplateFieldKind::PagedArray { count_from, .. }
@@ -1070,6 +1076,18 @@ fn field_size(
             if field.at != 0 || field.at_from.is_some() {
                 return invalid("loop control requires at 0 without a pointer");
             }
+            Ok(0)
+        }
+        TemplateFieldKind::Assert { condition, message } => {
+            if field.at != 0 || field.at_from.is_some() {
+                return invalid("assert requires at 0 and no at_from");
+            }
+            if message.as_deref().is_some_and(|s| {
+                s.trim().is_empty() || s.len() > 512 || s.chars().any(char::is_control)
+            }) {
+                return invalid("assert message must be nonempty single-line text up to 512 bytes");
+            }
+            validate_statement_source(&field.id, "assert condition", condition, true)?;
             Ok(0)
         }
         TemplateFieldKind::Local { dtype, value } => {

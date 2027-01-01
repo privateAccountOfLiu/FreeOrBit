@@ -639,7 +639,8 @@ impl Parser<'_> {
         }
         if matches!(
             field.kind.layout(),
-            TemplateFieldKind::Local { .. }
+            TemplateFieldKind::Assert { .. }
+                | TemplateFieldKind::Local { .. }
                 | TemplateFieldKind::Assign { .. }
                 | TemplateFieldKind::Break
                 | TemplateFieldKind::Continue
@@ -684,6 +685,7 @@ impl Parser<'_> {
                 | TemplateFieldKind::Conditional { .. }
                 | TemplateFieldKind::Break
                 | TemplateFieldKind::Continue
+                | TemplateFieldKind::Assert { .. }
                 | TemplateFieldKind::Local { .. }
                 | TemplateFieldKind::Assign { .. }
                 | TemplateFieldKind::Switch { .. }
@@ -782,6 +784,9 @@ impl Parser<'_> {
             return self.parse_geometry_leaf(field, base, offset, path);
         }
         let mut parsed = match field.kind.layout() {
+            TemplateFieldKind::Assert { condition, message } => {
+                Some(self.parse_assertion(field, condition, message.as_deref(), base, offset, path))
+            }
             TemplateFieldKind::Local { .. } => {
                 Some(self.parse_local(field, base, offset, path, observed))
             }
@@ -2287,7 +2292,8 @@ fn declared_span(field: &TemplateField) -> u64 {
         } => declared_span(then)
             .max(otherwise.as_deref().map_or(0, declared_span))
             .max(value_source_span(condition)),
-        TemplateFieldKind::Local { .. }
+        TemplateFieldKind::Assert { .. }
+        | TemplateFieldKind::Local { .. }
         | TemplateFieldKind::Assign { .. }
         | TemplateFieldKind::Break
         | TemplateFieldKind::Continue

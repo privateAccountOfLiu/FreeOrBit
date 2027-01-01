@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{ByteView, DocumentError};
@@ -7,7 +8,8 @@ use crate::{ByteView, DocumentError};
 const CHUNK_SIZE: usize = 1024 * 1024;
 const MAX_CAPTURED_STRING_CHARACTERS: usize = 4096;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum StringEncoding {
     Utf8,
     Utf16Le,
@@ -25,7 +27,8 @@ pub enum StringExtractionMode {
     StaticAnalysis,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum StringKind {
     Generic,
     Url,
@@ -66,7 +69,7 @@ impl StringEncoding {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtractedString {
     pub offset: u64,
     pub byte_length: u64,
@@ -170,13 +173,19 @@ pub fn extract_strings(
     let scan_total = ranges
         .iter()
         .map(|range| range.end.saturating_sub(range.start))
-        .sum::<u64>();
+        .fold(0_u64, u64::saturating_add);
     let mut output = Vec::new();
     let mut scanned_bytes = 0_u64;
-    let mut buffer = vec![0_u8; CHUNK_SIZE];
+    let mut buffer = vec![0_u8; total.min(CHUNK_SIZE as u64) as usize];
     let mut truncated = false;
 
+    if cancellation.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+        return Err(StringExtractionError::Cancelled);
+    }
+    let mut scanned_regions = 0;
     for range in &ranges {
+        scanned_regions += 1;
+        let first_output = output.len();
         let mut utf8 = Utf8Scanner::default();
         let mut utf16 = [
             Utf16Scanner::new(StringEncoding::Utf16Le, range.start),
@@ -184,7 +193,7 @@ pub fn extract_strings(
             Utf16Scanner::new(StringEncoding::Utf16Be, range.start),
             Utf16Scanner::new(StringEncoding::Utf16Be, range.start + 1),
         ];
-        let utf16_indices: &[usize] = match (options.mode, options.include_utf16_big_endian) {
+        let mut utf16_indices: &[usize] = match (options.mode, options.include_utf16_big_endian) {
             (StringExtractionMode::Raw, true) => &[0, 1, 2, 3],
             (StringExtractionMode::Raw, false) => &[0, 1],
             // Executable sections have file-aligned starts. Scanning the
@@ -193,6 +202,8 @@ pub fn extract_strings(
             (StringExtractionMode::StaticAnalysis, true) => &[0, 2],
             (StringExtractionMode::StaticAnalysis, false) => &[0],
         };
+        let mut bom_first = None;
+        let mut wide_text = false;
         let mut offset = range.start;
         while offset < range.end {
             if cancellation.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
@@ -201,13 +212,40 @@ pub fn extract_strings(
             let wanted = (range.end - offset).min(CHUNK_SIZE as u64) as usize;
             let read = view.read_into(offset, &mut buffer[..wanted])?;
             if read == 0 {
-                break;
+                return Err(DocumentError::OutOfBounds.into());
             }
             let mut processed = 0_usize;
             for (index, byte) in buffer[..read].iter().copied().enumerate() {
+                if index % 16384 == 0
+                    && cancellation.is_some_and(|flag| flag.load(Ordering::Relaxed))
+                {
+                    return Err(StringExtractionError::Cancelled);
+                }
                 processed = index + 1;
                 let byte_offset = offset + index as u64;
-                if options.include_utf8 {
+                if options.mode == StringExtractionMode::StaticAnalysis
+                    && byte_offset == range.start
+                {
+                    bom_first = Some(byte);
+                } else if options.mode == StringExtractionMode::StaticAnalysis
+                    && byte_offset == range.start + 1
+                {
+                    let bom = match (bom_first, byte) {
+                        (Some(0xff), 0xfe) => Some(0),
+                        (Some(0xfe), 0xff) if options.include_utf16_big_endian => Some(2),
+                        _ => None,
+                    };
+                    if let Some(index) = bom {
+                        // A BOM is authoritative only at the start of an unstructured file.
+                        // Executable regions retain their native encoding policy.
+                        if range.start == 0 && range.end == total && range.label.is_none() {
+                            wide_text = true;
+                            utf16_indices = if index == 0 { &[0] } else { &[2] };
+                            utf16[index].bom_text = true;
+                        }
+                    }
+                }
+                if options.include_utf8 && !wide_text {
                     utf8.feed(byte_offset, byte, minimum, options.mode, &mut output);
                 }
                 if options.include_utf16 {
@@ -222,7 +260,7 @@ pub fn extract_strings(
                 }
             }
             offset += processed as u64;
-            scanned_bytes += processed as u64;
+            scanned_bytes = scanned_bytes.saturating_add(processed as u64);
             if let Some(callback) = progress.as_deref_mut() {
                 callback(scanned_bytes, scan_total);
             }
@@ -230,16 +268,21 @@ pub fn extract_strings(
                 break;
             }
         }
-        if truncated {
-            break;
-        }
-        if options.include_utf8 {
-            utf8.finish(minimum, options.mode, &mut output);
-        }
-        if options.include_utf16 {
-            for index in utf16_indices {
-                utf16[*index].finish(minimum, options.mode, &mut output);
+        if !truncated {
+            if options.include_utf8 {
+                utf8.finish(minimum, options.mode, &mut output);
             }
+            if options.include_utf16 {
+                for index in utf16_indices {
+                    utf16[*index].finish(minimum, options.mode, &mut output);
+                }
+            }
+        }
+        for item in &mut output[first_output..] {
+            item.region.clone_from(&range.label);
+        }
+        if truncated || output.len() > maximum {
+            break;
         }
     }
     if output.len() > maximum {
@@ -250,19 +293,11 @@ pub fn extract_strings(
     output.dedup_by(|left, right| {
         left.offset == right.offset && left.encoding == right.encoding && left.value == right.value
     });
-    for item in &mut output {
-        item.region = ranges.iter().find_map(|range| {
-            (range.start <= item.offset && item.offset < range.end)
-                .then(|| range.label.clone())
-                .flatten()
-        });
-        item.kind = classify_string(&item.value);
-    }
 
     Ok(StringExtractionResult {
         strings: output,
         scanned_bytes,
-        scanned_regions: ranges.len(),
+        scanned_regions,
         truncated,
     })
 }
@@ -270,7 +305,8 @@ pub fn extract_strings(
 #[derive(Default)]
 struct Utf8Scanner {
     candidate: Candidate,
-    pending: Vec<(u64, u8)>,
+    pending: [u8; 4],
+    used: usize,
     expected: usize,
 }
 
@@ -283,7 +319,14 @@ impl Utf8Scanner {
         mode: StringExtractionMode,
         output: &mut Vec<ExtractedString>,
     ) {
-        if self.expected == 0 {
+        if self.used > 0 && (byte & 0xC0) != 0x80 {
+            // Reprocess a new lead byte or delimiter immediately. A malformed
+            // sequence must not consume the following ASCII or UTF-8 string.
+            self.used = 0;
+            self.candidate
+                .flush(StringEncoding::Utf8, minimum, mode, output);
+        }
+        if self.used == 0 {
             if byte.is_ascii() {
                 if printable(char::from(byte)) {
                     self.candidate
@@ -292,7 +335,10 @@ impl Utf8Scanner {
                     self.candidate.flush_terminated(
                         StringEncoding::Utf8,
                         minimum,
-                        byte == 0,
+                        byte == 0
+                            || (mode == StringExtractionMode::StaticAnalysis
+                                && matches!(byte, b'\r' | b'\n' | b'\t')
+                                && self.candidate.coherent_utf8()),
                         mode,
                         output,
                     );
@@ -309,29 +355,23 @@ impl Utf8Scanner {
                     return;
                 }
             };
-            self.pending.push((offset, byte));
-            return;
         }
 
-        self.pending.push((offset, byte));
-        if self.pending.len() < self.expected {
+        self.pending[self.used] = byte;
+        self.used += 1;
+        if self.used < self.expected {
             return;
         }
-        let start = self.pending[0].0;
-        let bytes: Vec<u8> = self.pending.iter().map(|(_, byte)| *byte).collect();
-        let decoded = std::str::from_utf8(&bytes)
+        let start = offset + 1 - self.expected as u64;
+        let decoded = std::str::from_utf8(&self.pending[..self.used])
             .ok()
             .and_then(|text| text.chars().next());
-        self.pending.clear();
-        self.expected = 0;
+        self.used = 0;
         if let Some(character) = decoded.filter(|character| printable(*character)) {
             self.candidate.push(character, start, offset + 1, false);
         } else {
             self.candidate
                 .flush(StringEncoding::Utf8, minimum, mode, output);
-            if byte.is_ascii() {
-                self.feed(offset, byte, minimum, mode, output);
-            }
         }
     }
 
@@ -341,10 +381,12 @@ impl Utf8Scanner {
         mode: StringExtractionMode,
         output: &mut Vec<ExtractedString>,
     ) {
-        self.pending.clear();
-        self.expected = 0;
+        let text_end = mode == StringExtractionMode::StaticAnalysis
+            && self.used == 0
+            && self.candidate.coherent_utf8();
+        self.used = 0;
         self.candidate
-            .flush(StringEncoding::Utf8, minimum, mode, output);
+            .flush_terminated(StringEncoding::Utf8, minimum, text_end, mode, output);
     }
 }
 
@@ -353,6 +395,7 @@ struct Utf16Scanner {
     alignment: u64,
     first_byte: Option<(u64, u8)>,
     high_surrogate: Option<(u64, u16)>,
+    bom_text: bool,
     candidate: Candidate,
 }
 
@@ -363,6 +406,7 @@ impl Utf16Scanner {
             alignment,
             first_byte: None,
             high_surrogate: None,
+            bom_text: false,
             candidate: Candidate::default(),
         }
     }
@@ -431,8 +475,17 @@ impl Utf16Scanner {
             self.candidate
                 .push(character, offset, offset + 2, suspicious_pair);
         } else {
-            self.candidate
-                .flush_utf16(self.encoding, minimum, unit == 0, mode, output);
+            self.candidate.flush_utf16(
+                self.encoding,
+                minimum,
+                unit == 0 || (self.bom_text && matches!(unit, 9 | 10 | 13)),
+                if self.bom_text {
+                    StringExtractionMode::Raw
+                } else {
+                    mode
+                },
+                output,
+            );
         }
     }
 
@@ -442,10 +495,20 @@ impl Utf16Scanner {
         mode: StringExtractionMode,
         output: &mut Vec<ExtractedString>,
     ) {
+        let complete = self.bom_text && self.first_byte.is_none() && self.high_surrogate.is_none();
         self.first_byte = None;
         self.high_surrogate = None;
-        self.candidate
-            .flush_utf16(self.encoding, minimum, false, mode, output);
+        self.candidate.flush_utf16(
+            self.encoding,
+            minimum,
+            complete,
+            if complete {
+                StringExtractionMode::Raw
+            } else {
+                mode
+            },
+            output,
+        );
     }
 }
 
@@ -497,6 +560,19 @@ impl Candidate {
         self.flush_terminated(encoding, minimum, false, mode, output);
     }
 
+    // Accept natural text boundaries only for a coherent multibyte run.
+    // A binary delimiter or truncated UTF-8 sequence is not such a boundary.
+    fn coherent_utf8(&self) -> bool {
+        self.contains_non_ascii
+            && self
+                .value
+                .chars()
+                .filter(|c| !c.is_ascii() && c.is_alphabetic())
+                .take(2)
+                .count()
+                == 2
+    }
+
     fn flush_terminated(
         &mut self,
         encoding: StringEncoding,
@@ -507,15 +583,21 @@ impl Candidate {
     ) {
         let punctuation_heavy =
             self.characters >= 4 && self.meaningful_characters.saturating_mul(5) < self.characters;
-        let credible = mode == StringExtractionMode::Raw
-            || self.credible_static_candidate(encoding, nul_terminated);
         if self.characters >= minimum
             && self.meaningful_characters > 0
             && !punctuation_heavy
             && (!self.contains_non_ascii || nul_terminated)
-            && credible
+            && (mode == StringExtractionMode::Raw || self.plausible_encoding(encoding))
             && let Some(offset) = self.start
         {
+            let kind = classify_string(&self.value);
+            if mode == StringExtractionMode::StaticAnalysis
+                && kind == StringKind::Generic
+                && !self.credible_generic_text(encoding, nul_terminated)
+            {
+                self.reset();
+                return;
+            }
             output.push(ExtractedString {
                 offset,
                 byte_length: self.end.saturating_sub(offset),
@@ -523,7 +605,7 @@ impl Candidate {
                 encoding,
                 value: std::mem::take(&mut self.value),
                 region: None,
-                kind: StringKind::Generic,
+                kind,
             });
         }
         self.reset();
@@ -548,9 +630,12 @@ impl Candidate {
         }
     }
 
-    fn credible_static_candidate(&self, encoding: StringEncoding, nul_terminated: bool) -> bool {
-        if self.script_mask.count_ones() > 2
-            || self.script_transitions > self.characters.saturating_div(3).max(2)
+    fn plausible_encoding(&self, encoding: StringEncoding) -> bool {
+        // Kana and Han routinely alternate in Japanese UI strings.
+        let japanese = self.script_mask & (1 << 4) != 0 && self.script_mask & !0b11001 == 0;
+        if !japanese
+            && (self.script_mask.count_ones() > 2
+                || self.script_transitions > self.characters.saturating_div(3).max(2))
         {
             return false;
         }
@@ -561,9 +646,23 @@ impl Candidate {
         {
             return false;
         }
-        if classify_string(&self.value) != StringKind::Generic {
-            return true;
+        if encoding == StringEncoding::Utf8
+            && self.value.is_ascii()
+            && self.characters >= 6
+            && self.characters <= MAX_CAPTURED_STRING_CHARACTERS
+            && (longest_character_sequence(&self.value) >= self.characters.saturating_sub(1).max(6)
+                || self
+                    .value
+                    .as_bytes()
+                    .iter()
+                    .all(|&c| c == self.value.as_bytes()[0]))
+        {
+            return false;
         }
+        true
+    }
+
+    fn credible_generic_text(&self, encoding: StringEncoding, nul_terminated: bool) -> bool {
         if encoding != StringEncoding::Utf8
             && !self.contains_non_ascii
             && !credible_wide_ascii(&self.value)
@@ -754,11 +853,13 @@ fn printable(character: char) -> bool {
                 | 0x4E00..=0x9FFF // Common CJK unified ideographs.
                 | 0xAC00..=0xD7AF // Hangul syllables.
                 | 0xF900..=0xFAFF // CJK compatibility ideographs.
+                | 0x20000..=0x2FA1F // Supplementary CJK ideographs.
         );
     supported_letter
         || matches!(
             code,
-            0x2000..=0x206F // General punctuation and common typographic marks.
+            0x2010..=0x2027 | 0x2030..=0x205E // Exclude invisible directional controls.
+                | 0x1F300..=0x1FAFF // Supplementary pictographs in UI text.
                 | 0x3000..=0x303F // CJK punctuation.
                 | 0xFF01..=0xFF65 // Full-width punctuation and forms.
         )
@@ -938,6 +1039,9 @@ fn is_command_line(lower: &str) -> bool {
 }
 
 fn is_ipv4(value: &str) -> bool {
+    if !(7..=15).contains(&value.len()) {
+        return false;
+    }
     let parts = value.split('.').collect::<Vec<_>>();
     parts.len() == 4
         && parts.iter().all(|part| {

@@ -110,9 +110,11 @@ decodes their records again. The host API holds source-bound evidence privately.
 A separate versioned `AnalysisHost` binds an authorized view, owns one active
 template or standalone uniform array plus bounded page/index registries, and
 exposes script, template, page and close operations to a non-GUI client.
-JSON Lines and the local seven-tool MCP stdio adapter use an operator-selected
-immutable capture and stable fault codes. The MCP adapter is not attached to
-the running desktop; desktop/client session registration remains separate work.
+JSON Lines and the eleven-tool MCP stdio service use an operator-selected
+immutable file capture and stable fault codes. Both the desktop executable's
+`--mcp-stdio` mode and the standalone example provide byte reads, template
+validation, cached static summaries, string paging and two embedded JSON resources.
+Live desktop session registration remains separate work.
 
 Shared expression compilation now admits numeric `!`, lazy `&&`/`||` and
 right-associative `?:`. Typed scripts preserve the selected value's type;

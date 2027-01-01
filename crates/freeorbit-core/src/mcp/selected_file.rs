@@ -1,5 +1,5 @@
 //! Explicit operator selection shared by the local integration examples.
-use freeorbit_core::*;
+use crate::*;
 use std::{
     fs::File,
     io::{self, Read},

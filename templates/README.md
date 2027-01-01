@@ -129,6 +129,15 @@ Supported field kinds:
   external `examples/scripts/named-types-record.fobscript`; bytes are
   `FF FF 00 03`. This adds scalar type reuse, not general struct aliases or
   `.bt` syntax compatibility.
+- `assert`: check an integer condition at the current cursor. Use `at: 0`
+  and omit `at_from`. The `condition` is a statement value source, with
+  the same scoped bindings and checked expressions as `if`. A nonzero
+  result continues without advancing the cursor or emitting a byte field.
+  Zero stops the enclosing sequence and emits a diagnostic at the assertion.
+  Optional `message` must be a nonempty single line of up to 512 UTF-8 bytes.
+  For example, load [checked-packet.json](checked-packet.json) on
+  `82 41 42 00 21`. The payload has length two, followed by padding and a
+  trailer at byte four. Remove the trailer to exercise the guard.
 - `assert_bytes`: require exact bytes at the field's resolved offset, using
   `"hex": "ABCD"`. Unlike a file-level magic matcher, an assertion works
   inside a nested `struct` or `sequence`; mismatch reports the first differing
@@ -363,6 +372,22 @@ bytes and use the same bounded syntax evaluator as scripts. See
 `at_from` and `when`: offsets apply `scale`/`add` after expression evaluation,
 while conditions apply their optional mask and comparison afterward. See
 `expression-layout.json`.
+
+Within integer expressions write decimal, hexadecimal (`0xFF`), binary
+(`0b1111_0000`) or octal (`0o17`) literals. Prefixes are case insensitive.
+A single underscore may separate two digits valid for that radix. Ordinary
+JSON number fields still follow JSON syntax.
+
+| Expression | Result and constraints |
+| --- | --- |
+| `min(a,b)`, `max(a,b)` | Smaller or larger integer |
+| `clamp(n,lo,hi)` | Inclusive bounds, requiring `lo <= hi` |
+| `ceil_div(n,d)` | Rounded-up quotient for `n >= 0`, `d > 0` |
+| `align_up(n,a)` | Next multiple at or above `n >= 0`, positive power-of-two alignment |
+| `bits(n,start,width)` | Unsigned 64-bit slice, bit 0 is the least significant. Width must be positive and the slice must fit. |
+
+The compiler checks names and argument counts even in unreachable template
+branches. Runtime checks on the actual numbers apply only to evaluated calls.
 
 Expressions also support numeric `!`, short-circuit `&&` / `||` and
 right-associative `condition ? yes : no`. Logical results are 0 or 1.

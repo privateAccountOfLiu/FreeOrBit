@@ -1,6 +1,6 @@
 //! One bounded worker owns the host. Stdin stays responsive to ping and cancellation.
 use super::protocol::{self, Action, Protocol};
-use freeorbit_core::{
+use crate::{
     AnalysisErrorCode, AnalysisHost, AnalysisHostRequest, ByteView, MAX_ANALYSIS_HOST_LINE_BYTES,
 };
 use serde_json::Value;

@@ -870,6 +870,10 @@
               "properties":{"type":{"const":"seek"},"value":{"$ref":"#/$defs/statementSource"},"relative":{"type":"boolean"}}
             },
             {
+              "type":"object","additionalProperties":false,"required":["type","condition"],
+              "properties":{"type":{"const":"assert"},"condition":{"$ref":"#/$defs/statementSource"},"message":{"type":"string","minLength":1,"maxLength":512,"description":"Single-line error message up to 512 UTF-8 bytes"}}
+            },
+            {
               "type":"object","additionalProperties":false,"required":["type","target","value"],
               "properties":{"type":{"const":"assign"},"target":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[A-Za-z_][A-Za-z0-9_.-]*$"},"value":{"$ref":"#/$defs/statementSource"}}
             },
