@@ -35,10 +35,11 @@ impl StructurePanelState {
     }
     pub(super) fn reset_array_pages(&mut self, analysis: &StructureAnalysis) {
         for path in array_paths(analysis) {
-            if !self
+            if self
                 .analysis
                 .as_ref()
-                .is_some_and(|old| array(old, path).is_some())
+                .and_then(|old| array(old, path))
+                .is_none()
             {
                 self.collapsed.insert(path.clone());
             }

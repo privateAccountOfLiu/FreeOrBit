@@ -47,14 +47,9 @@ impl FreeOrBitApp {
             }
             Some(ExplorerAction::Close(session)) => self.close_session(session),
             Some(ExplorerAction::OpenRecent(path)) => self.open_recent(&path),
-            Some(ExplorerAction::RemoveRecent(path)) => {
-                if self.recents.remove(&path) {
-                    self.persistence_coordinator.mark_settings();
-                }
-            }
+            Some(ExplorerAction::RemoveRecent(path)) => self.remove_recent(&path),
             Some(ExplorerAction::Missing(path)) => {
-                self.recents.remove(&path);
-                self.persistence_coordinator.mark_settings();
+                self.remove_recent(&path);
                 self.error = Some(format!("{} no longer exists.", path.display()));
             }
             None => {}

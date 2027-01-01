@@ -49,10 +49,15 @@ impl FreeOrBitApp {
         self.error = (!errors.is_empty()).then(|| errors.join(" | "));
     }
 
+    pub(in crate::app) fn remove_recent(&mut self, path: &Path) {
+        if self.recents.remove(path) {
+            self.persistence_coordinator.mark_settings();
+        }
+    }
+
     pub(in crate::app) fn open_recent(&mut self, path: &Path) {
         if !path.is_file() {
-            self.recents.remove(path);
-            self.persistence_coordinator.mark_settings();
+            self.remove_recent(path);
             self.error = Some(format!("Recent file no longer exists: {}", path.display()));
             return;
         }
