@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "example.layout_carry_array",
+  "name": "Records with carried payload widths",
+  "fields": [
+    {
+      "id": "records", "name": "Records", "at": 0,
+      "description": "External example for examples/layout-array/carry/data.txt. Each record ends with the ASCII width of the following payload.",
+      "kind": {
+        "type": "layout_array",
+        "count": 4,
+        "program": {
+          "source": "layout Row width\n  field_utf8 payload $width\n  field next_ascii u8\nendlayout\n\nfunction Next state item index\n  return $item.next_ascii - 48\nendfunction\n",
+          "layout": "Row",
+          "carry": {
+            "initial": { "type": "unsigned", "value": 1 },
+            "reducer": "Next"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "example.c_string_record",
+  "name": "NUL-terminated record",
+  "fields": [
+    {
+      "id": "record",
+      "name": "Record",
+      "at": 0,
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "name",
+            "name": "Name",
+            "at": 0,
+            "kind": { "type": "cstring", "max_bytes": 64, "display": "utf8" }
+          },
+          {
+            "id": "flags",
+            "name": "Flags after string",
+            "at": 0,
+            "kind": { "type": "scalar", "dtype": "u16le" }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+// Generic length-prefixed records plus a computation-only loop.
+LittleEndian();
+uchar count;
+local uint total = 0;
+for (local uint i = 0; i < count; ++i) {
+    uchar length;
+    total += length;
+    uchar payload[length];
+}
+uchar marker;
+local uint k = 0;
+while (k < 2) {
+    ++k;
+}
+uchar tail[total + i - k];

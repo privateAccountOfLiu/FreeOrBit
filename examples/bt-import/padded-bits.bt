@@ -1,0 +1,13 @@
+enum <uchar> Mode { Off, On, Busy = 5 };
+struct Status {
+    Mode mode : 3;
+    uchar : 2;
+    uchar flags : 3;
+    ushort counter : 5;
+    uchar tail;
+};
+
+LittleEndian();
+Status header;
+BigEndian();
+Status rows[1];

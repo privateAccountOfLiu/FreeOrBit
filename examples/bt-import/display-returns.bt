@@ -1,0 +1,23 @@
+typedef enum <uchar> { First = 1, Second = 2 } Kind;
+typedef struct {
+    Kind kind;
+    short delta;
+    uchar flag;
+} Item <read=Label, comment=Note>;
+
+string Label(Item &v) {
+    switch (v.kind) {
+        case First:
+        case Second:
+            return "known";
+    }
+}
+string Note(Item &v) {
+    if (v.delta < 0) { return "negative"; }
+    else if (v.flag) return "flagged";
+    else return "plain";
+}
+
+BigEndian();
+Item single;
+Item rows[3];

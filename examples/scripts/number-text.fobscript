@@ -1,0 +1,6 @@
+let identifier number_text(18446744073709551615, {format: "hex_upper", width: 16, zero_pad: 1})
+let delta number_text(-42, {format: "signed_decimal", width: 5, zero_pad: 1})
+let measured number_text(1.25, {format: "fixed_float", width: 6, precision: 2})
+publish_value identifier $identifier
+publish_value delta $delta
+publish_value measured $measured

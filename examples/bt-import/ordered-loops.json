@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.ordered_loops",
+  "name": "ordered-loops",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "count",
+            "name": "count",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "total",
+            "name": "total",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "i",
+            "name": "i",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "bt-loop-4",
+            "name": "for loop (line 5)",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "loop",
+              "condition": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 < $v1",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "i"
+                  },
+                  "v1": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "count"
+                  }
+                }
+              },
+              "max_iterations": 1024,
+              "item": {
+                "id": "body",
+                "name": "body",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "length",
+                      "name": "length",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "scalar",
+                        "dtype": "u8"
+                      }
+                    },
+                    {
+                      "id": "bt-assign-6",
+                      "name": "bt-assign-6",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "total",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v1 + ($v0)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u8",
+                              "field": "length"
+                            },
+                            "v1": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "total"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "payload",
+                      "name": "payload",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "paged_array",
+                        "element": "u8",
+                        "count": 255,
+                        "count_from": {
+                          "at": 0,
+                          "dtype": "u8",
+                          "field": "length"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "step": {
+                "id": "step",
+                "name": "step",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "bt-assign-8",
+                      "name": "bt-assign-8",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "i",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v0 + (1)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "i"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "id": "marker",
+            "name": "marker",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "k",
+            "name": "k",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "bt-loop-11",
+            "name": "while loop (line 12)",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "loop",
+              "condition": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 < 2",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "k"
+                  }
+                }
+              },
+              "max_iterations": 1024,
+              "item": {
+                "id": "body",
+                "name": "body",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "bt-assign-12",
+                      "name": "bt-assign-12",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "k",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v0 + (1)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "k"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "id": "tail",
+            "name": "tail",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "paged_array",
+              "element": "u8",
+              "count": 9223372036854776000,
+              "count_from": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 + $v1 - $v2",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "total"
+                  },
+                  "v1": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "i"
+                  },
+                  "v2": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "k"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

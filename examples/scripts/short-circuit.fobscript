@@ -1,0 +1,9 @@
+# Pure guarded expressions: safe to run on any source, including an empty file.
+let divisor 0
+let available $divisor != 0 && 100 / $divisor > 2
+let width $divisor != 0 ? 10 / $divisor : 2
+let result $available ? {kind:"accepted", width:$width} : {kind:"fallback", width:$width}
+let flag !$available
+publish_value result $result
+publish_value flag $flag
+message_value $result.kind

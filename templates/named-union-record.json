@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "named-union-record",
+  "name": "Shared overlapping union example",
+  "types": {
+    "Pair": { "kind": "record", "fields": [
+      { "name": "left", "type": "u16le" },
+      { "name": "right", "type": "u16be" }
+    ] },
+    "Payload": { "kind": "union", "fields": [
+      { "name": "pair", "type": "Pair" },
+      { "name": "bits", "type": "u32le" },
+      { "name": "byte", "type": "u8" }
+    ] },
+    "Packet": { "kind": "record", "fields": [
+      { "name": "tag", "type": "u8" },
+      { "name": "payload", "type": "Payload" },
+      { "name": "tail", "type": "u16be" }
+    ] }
+  },
+  "fields": [
+    { "id": "packet", "name": "Packet", "at": 0, "kind": { "type": "named", "name": "Packet" } }
+  ]
+}

@@ -1,0 +1,18 @@
+// Generic token records: 0 skips, 255 stops; all state is non-storage.
+LittleEndian();
+uchar count;
+local uint total = 0, used = 0;
+for (local uint i = 0; i < count; ++i) {
+    uchar tag;
+    if (tag == 0) continue;
+    if (tag == 255) break;
+    total += tag;
+    ++used;
+}
+local uint rounds = 0;
+do {
+    ++rounds;
+    if (rounds == 1) continue;
+} while (rounds < 2);
+uchar marker;
+uchar payload[total + used + rounds + i];

@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.cursor_locals",
+  "name": "cursor-locals",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "offset",
+            "name": "offset",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "saved",
+            "name": "saved",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "i64le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$cursor",
+                "sources": {
+                  "cursor": {
+                    "at": 0,
+                    "dtype": "u64le",
+                    "cursor": true
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "bt-seek-3",
+            "name": "bt-seek-3",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "seek",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "offset"
+                  }
+                }
+              },
+              "relative": false
+            }
+          },
+          {
+            "id": "remote",
+            "name": "remote",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u16le"
+            }
+          },
+          {
+            "id": "bt-seek-5",
+            "name": "bt-seek-5",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "seek",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "i64le",
+                    "field": "saved"
+                  }
+                }
+              },
+              "relative": false
+            }
+          },
+          {
+            "id": "count",
+            "name": "count",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "total",
+            "name": "total",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 + 1",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "count"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "payload",
+            "name": "payload",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "paged_array",
+              "element": "u8",
+              "count": 4294967295,
+              "count_from": {
+                "at": 0,
+                "dtype": "u32le",
+                "field": "total"
+              }
+            }
+          },
+          {
+            "id": "afterPayload",
+            "name": "afterPayload",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "i64le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$cursor",
+                "sources": {
+                  "cursor": {
+                    "at": 0,
+                    "dtype": "u64le",
+                    "cursor": true
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "bt-seek-10",
+            "name": "bt-seek-10",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "seek",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$raw - 1"
+              },
+              "relative": false
+            }
+          },
+          {
+            "id": "trailer",
+            "name": "trailer",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "bt-seek-12",
+            "name": "bt-seek-12",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "seek",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "i64le",
+                    "field": "afterPayload"
+                  }
+                }
+              },
+              "relative": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

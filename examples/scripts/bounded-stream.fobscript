@@ -1,0 +1,20 @@
+# Generic size-prefixed packets; fixture bytes: 02 41 42 01 43.
+# No packet count or session metadata is needed. Reads stay explicitly bounded.
+let packet_count 0
+let payload_bytes 0
+array packets
+while !eof()
+  struct packet
+  let start tell()
+  field size u8
+  assert_value $size <= remaining()
+  field_bytes payload $size
+  assert_value tell() == $start + 1 + $size
+  let packet_count $packet_count + 1
+  let payload_bytes $payload_bytes + $size
+  endstruct
+endwhile
+endarray
+assert_value remaining() == 0 && tell() == view_end()
+publish_value packet_count $packet_count
+publish_value payload_bytes $payload_bytes

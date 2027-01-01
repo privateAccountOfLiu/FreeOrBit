@@ -1,0 +1,7 @@
+# Shared declarations are instantiated in each import namespace, never executed.
+typedef WordLE u16le
+typedef WordBE u16be
+flags Access u8
+member Read 1
+member Write 2
+endflags

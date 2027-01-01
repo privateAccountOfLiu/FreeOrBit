@@ -1,0 +1,28 @@
+# Synthetic bytes: FF FF 00 03. External opt-in example; no format-specific code.
+# Forward aliases are allowed, and enum storage fixes width and byte order.
+typedef ResultCode State
+typedef Count u16be
+enum State i16le
+member Error -1
+member Idle
+member Ready
+endenum
+
+function describe state
+if_eq $state $ResultCode.Error
+return "Error"
+endif
+return "Other"
+endfunction
+
+struct record
+field state ResultCode
+field count Count
+endstruct
+call label describe $state
+publish_value label $label
+publish_scalar first 0 State
+let reread read_typed_at ResultCode 0
+message_value "State: " + $label + ", count: " + text($count)
+# Optional explicit overlay edit (not enabled by this example):
+# write_typed ResultCode 0 $State.Ready

@@ -1,0 +1,18 @@
+// Synthetic packet: one little-endian header and big-endian records.
+typedef union {
+    ushort word;
+    uchar raw[2];
+} WordView;
+
+typedef struct {
+    WordView value;
+    uchar tag <name="Row tag", comment="One byte after the overlapping word view">;
+} Row <comment="Packed three-byte row">;
+
+LittleEndian();
+Row header <name="Packet header", open=true>;
+uchar count;
+
+BigEndian();
+Row rows[count];
+ushort trailer;

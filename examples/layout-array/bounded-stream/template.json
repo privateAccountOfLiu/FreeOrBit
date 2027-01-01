@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "example.bounded_stream",
+  "name": "EOF inside a reserved packet window",
+  "fields": [
+    {
+      "id": "frame", "name": "Frame", "at": 0,
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          { "id": "prefix", "name": "Prefix", "at": 0, "kind": { "type": "bytes", "length": 1, "display": "ascii" } },
+          {
+            "id": "packets", "name": "Packets", "at": 0,
+            "description": "EOF is the exclusive end of this five-byte window, not the underlying file.",
+            "kind": {
+              "type": "layout_array", "count": 1, "span": 5,
+              "program": {
+                "source": "layout PacketWindow\narray records\nwhile !eof()\n  struct record\n  field_ascii digit 1\n  let count u64($digit)\n  assert_value $count <= remaining()\n  field_ascii payload $count\n  endstruct\nendwhile\nendarray\nassert_value tell() == view_end()\nendlayout\n",
+                "layout": "PacketWindow"
+              }
+            }
+          },
+          { "id": "trailer", "name": "Trailer", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+          { "id": "newline", "name": "Final newline", "at": 0, "kind": { "type": "bytes", "length": 1, "display": "ascii" } }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "id": "terraria.plr.v319.decrypted",
+  "name": "Terraria player v319 (decrypted external example)",
+  "matchers": [
+    { "type": "magic", "offset": 4, "hex": "72656C6F67696303" }
+  ],
+  "definitions": {
+    "item9": [
+      { "id": "id", "name": "Item ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "count", "name": "Stack", "at": 4, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "prefix", "name": "Prefix", "at": 8, "kind": { "type": "scalar", "dtype": "u8" } }
+    ],
+    "item10": [
+      { "id": "id", "name": "Item ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "count", "name": "Stack", "at": 4, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "prefix", "name": "Prefix", "at": 8, "kind": { "type": "scalar", "dtype": "u8" } },
+      { "id": "favorite", "name": "Favorite", "at": 9, "kind": { "type": "scalar", "dtype": "u8" } }
+    ],
+    "spawn_record": [
+      { "id": "x", "name": "X", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "y", "name": "Y", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "world_id", "name": "World ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+      { "id": "world_name", "name": "World name", "at": 0, "kind": { "type": "dotnet_string", "max_bytes": 512 } }
+    ],
+    "research_record": [
+      { "id": "item", "name": "Item name", "at": 0, "kind": { "type": "dotnet_string", "max_bytes": 512 } },
+      { "id": "count", "name": "Sacrifice count", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } }
+    ]
+  },
+  "fields": [
+    { "id": "version", "name": "Save version", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+    {
+      "id": "version_319",
+      "name": "Version 319 layout",
+      "description": "Sequential version 319 layout for decrypted player data. All variable collections have explicit template limits.",
+      "at": 4,
+      "when": { "at": 0, "dtype": "u32le", "equals": 319 },
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          { "id": "signature", "name": "Re-Logic signature", "at": 0, "kind": { "type": "bytes", "length": 7, "display": "ascii" } },
+          { "id": "file_type", "name": "File type", "at": 0, "enum": { "3": "Player" }, "kind": { "type": "scalar", "dtype": "u8" } },
+          { "id": "revision", "name": "Revision", "at": 0, "kind": { "type": "scalar", "dtype": "u32le" } },
+          { "id": "favorite", "name": "Favorite metadata", "at": 0, "kind": { "type": "scalar", "dtype": "u64le" } },
+          { "id": "name", "name": "Player name", "at": 0, "kind": { "type": "dotnet_string", "max_bytes": 512 } },
+          {
+            "id": "player_data",
+            "name": "Player data after name",
+            "at": 0,
+            "kind": {
+              "type": "struct",
+              "fields": [
+                { "id": "difficulty", "name": "Difficulty", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "play_time_ticks", "name": "Play time (ticks)", "at": 1, "kind": { "type": "scalar", "dtype": "i64le" } },
+                { "id": "hair", "name": "Hair style", "at": 9, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "hair_dye", "name": "Hair dye", "at": 13, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "team", "name": "Team", "at": 14, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "hide_visible_accessory", "name": "Hidden accessories", "at": 15, "kind": { "type": "bytes", "length": 2, "display": "hex" } },
+                { "id": "hide_misc", "name": "Hidden misc equipment", "at": 17, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "skin_variant", "name": "Skin variant", "at": 18, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "health", "name": "Health", "at": 19, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "health_max", "name": "Maximum health", "at": 23, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "mana", "name": "Mana", "at": 27, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "mana_max", "name": "Maximum mana", "at": 31, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "extra_accessory", "name": "Extra accessory slot", "at": 35, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "unlocked_biome_torches", "name": "Biome torches unlocked", "at": 36, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "using_biome_torches", "name": "Using biome torches", "at": 37, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "ate_artisan_bread", "name": "Ate artisan bread", "at": 38, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "used_aegis_crystal", "name": "Used Aegis Crystal", "at": 39, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "used_aegis_fruit", "name": "Used Aegis Fruit", "at": 40, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "used_arcane_crystal", "name": "Used Arcane Crystal", "at": 41, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "used_galaxy_pearl", "name": "Used Galaxy Pearl", "at": 42, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "used_gummy_worm", "name": "Used Gummy Worm", "at": 43, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "used_ambrosia", "name": "Used Ambrosia", "at": 44, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "downed_dd2_any_difficulty", "name": "Old One's Army cleared", "at": 45, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "tax_money", "name": "Tax money", "at": 46, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "deaths_pve", "name": "PvE deaths", "at": 50, "kind": { "type": "scalar", "dtype": "i32le" } },
+                { "id": "deaths_pvp", "name": "PvP deaths", "at": 54, "kind": { "type": "scalar", "dtype": "i32le" } },
+                {
+                  "id": "colors", "name": "Appearance colors (hair, skin, eye, shirt, undershirt, pants, shoes)", "at": 58,
+                  "kind": { "type": "repeat", "count": 7, "stride": 3, "item": {
+                    "id": "rgb", "name": "RGB", "at": 0,
+                    "kind": { "type": "struct", "size": 3, "fields": [
+                      { "id": "red", "name": "Red", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+                      { "id": "green", "name": "Green", "at": 1, "kind": { "type": "scalar", "dtype": "u8" } },
+                      { "id": "blue", "name": "Blue", "at": 2, "kind": { "type": "scalar", "dtype": "u8" } }
+                    ] }
+                  } }
+                },
+                {
+                  "id": "equipment", "name": "Equipment (20 slots)", "at": 79,
+                  "kind": { "type": "repeat", "count": 20, "stride": 5, "item": {
+                    "id": "item", "name": "Equipment item", "at": 0,
+                    "kind": { "type": "struct", "size": 5, "fields": [
+                      { "id": "id", "name": "Item ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+                      { "id": "prefix", "name": "Prefix", "at": 4, "kind": { "type": "scalar", "dtype": "u8" } }
+                    ] }
+                  } }
+                },
+                {
+                  "id": "dye", "name": "Dye (10 slots)", "at": 179,
+                  "kind": { "type": "repeat", "count": 10, "stride": 5, "item": {
+                    "id": "item", "name": "Dye item", "at": 0,
+                    "kind": { "type": "struct", "size": 5, "fields": [
+                      { "id": "id", "name": "Item ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+                      { "id": "prefix", "name": "Prefix", "at": 4, "kind": { "type": "scalar", "dtype": "u8" } }
+                    ] }
+                  } }
+                },
+                {
+                  "id": "inventory", "name": "Inventory (50 slots)", "at": 229,
+                  "kind": { "type": "repeat", "count": 50, "stride": 10, "item": {
+                    "id": "item", "name": "Inventory item", "at": 0,
+                    "kind": { "type": "use", "definition": "item10" }
+                  } }
+                },
+                {
+                  "id": "coins", "name": "Coins (4 slots)", "at": 729,
+                  "kind": { "type": "repeat", "count": 4, "stride": 10, "item": {
+                    "id": "item", "name": "Coin item", "at": 0,
+                    "kind": { "type": "use", "definition": "item10" }
+                  } }
+                },
+                {
+                  "id": "ammo", "name": "Ammo (4 slots)", "at": 769,
+                  "kind": { "type": "repeat", "count": 4, "stride": 10, "item": {
+                    "id": "item", "name": "Ammo item", "at": 0,
+                    "kind": { "type": "use", "definition": "item10" }
+                  } }
+                },
+                {
+                  "id": "misc", "name": "Misc equipment and dye (5 pairs)", "at": 809,
+                  "kind": { "type": "repeat", "count": 5, "stride": 10, "item": {
+                    "id": "pair", "name": "Misc pair", "at": 0,
+                    "kind": { "type": "struct", "size": 10, "fields": [
+                      { "id": "equip_id", "name": "Equipment ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+                      { "id": "equip_prefix", "name": "Equipment prefix", "at": 4, "kind": { "type": "scalar", "dtype": "u8" } },
+                      { "id": "dye_id", "name": "Dye ID", "at": 5, "kind": { "type": "scalar", "dtype": "i32le" } },
+                      { "id": "dye_prefix", "name": "Dye prefix", "at": 9, "kind": { "type": "scalar", "dtype": "u8" } }
+                    ] }
+                  } }
+                },
+                {
+                  "id": "piggy_bank", "name": "Piggy Bank (40 slots)", "at": 859,
+                  "kind": { "type": "repeat", "count": 40, "stride": 9, "item": {
+                    "id": "item", "name": "Piggy Bank item", "at": 0,
+                    "kind": { "type": "use", "definition": "item9" }
+                  } }
+                },
+                {
+                  "id": "safe", "name": "Safe (40 slots)", "at": 1219,
+                  "kind": { "type": "repeat", "count": 40, "stride": 9, "item": {
+                    "id": "item", "name": "Safe item", "at": 0,
+                    "kind": { "type": "use", "definition": "item9" }
+                  } }
+                },
+                {
+                  "id": "defenders_forge", "name": "Defender's Forge (40 slots)", "at": 1579,
+                  "kind": { "type": "repeat", "count": 40, "stride": 9, "item": {
+                    "id": "item", "name": "Defender's Forge item", "at": 0,
+                    "kind": { "type": "use", "definition": "item9" }
+                  } }
+                },
+                {
+                  "id": "void_bag", "name": "Void Bag (40 slots)", "at": 1939,
+                  "kind": { "type": "repeat", "count": 40, "stride": 10, "item": {
+                    "id": "item", "name": "Void Bag item", "at": 0,
+                    "kind": { "type": "use", "definition": "item10" }
+                  } }
+                },
+                { "id": "downed_deerclops", "name": "Deerclops defeated", "at": 2339, "kind": { "type": "scalar", "dtype": "u8" } },
+                {
+                  "id": "buffs", "name": "Buffs (44 slots)", "at": 2340,
+                  "kind": { "type": "repeat", "count": 44, "stride": 8, "item": {
+                    "id": "buff", "name": "Buff", "at": 0,
+                    "kind": { "type": "struct", "size": 8, "fields": [
+                      { "id": "id", "name": "Buff ID", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+                      { "id": "time_ticks", "name": "Duration (ticks)", "at": 4, "kind": { "type": "scalar", "dtype": "i32le" } }
+                    ] }
+                  } }
+                }
+              ]
+            }
+          },
+          {
+            "id": "spawn_points", "name": "Spawn points", "at": 0,
+            "kind": { "type": "repeat_until", "max_count": 128, "sentinel_hex": "FFFFFFFF", "item": {
+              "id": "spawn", "name": "Spawn point", "at": 0,
+              "kind": { "type": "use", "definition": "spawn_record", "layout": "sequence" }
+            } }
+          },
+          { "id": "hotbar_locked", "name": "Hotbar locked", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+          { "id": "hide_info", "name": "Hidden information flags", "at": 0, "kind": { "type": "bytes", "length": 13, "display": "hex" } },
+          { "id": "angler_quests_finished", "name": "Angler quests finished", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+          {
+            "id": "gamepad_binds", "name": "Gamepad binds", "at": 0,
+            "kind": { "type": "repeat", "count": 4, "stride": 4, "item": { "id": "bind", "name": "Bind", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } } }
+          },
+          {
+            "id": "building_toggles", "name": "Building toggles", "at": 0,
+            "kind": { "type": "repeat", "count": 12, "stride": 4, "item": { "id": "toggle", "name": "Toggle", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } } }
+          },
+          { "id": "bartender_quest_log", "name": "Bartender quest log", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+          {
+            "id": "death_state", "name": "Death state", "at": 0,
+            "kind": { "type": "switch", "selector": { "at": 0, "dtype": "u8" }, "strict": true, "cases": [
+              { "value": 0, "fields": [ { "id": "dead", "name": "Dead", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } } ] },
+              { "value": 1, "fields": [
+                { "id": "dead", "name": "Dead", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+                { "id": "respawn_timer", "name": "Respawn timer", "at": 1, "kind": { "type": "scalar", "dtype": "i32le" } }
+              ] }
+            ] }
+          },
+          { "id": "last_time_player_was_saved", "name": "Last save timestamp", "at": 0, "kind": { "type": "scalar", "dtype": "i64le" } },
+          { "id": "golfer_score_accumulated", "name": "Golfer score", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+          { "id": "research_header", "name": "Research header flag", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+          {
+            "id": "research", "name": "Journey research", "at": 0,
+            "kind": { "type": "counted_repeat", "max_count": 2048, "count_dtype": "i32le", "item": {
+              "id": "entry", "name": "Research entry", "at": 0,
+              "kind": { "type": "use", "definition": "research_record", "layout": "sequence" }
+            } }
+          },
+          {
+            "id": "temporary_slots", "name": "Temporary item slots", "at": 0,
+            "kind": { "type": "bitmask_repeat", "mask_dtype": "u8", "mask": 15, "item": {
+              "id": "item", "name": "Temporary item", "at": 0,
+              "kind": { "type": "use", "definition": "item9" }
+            } }
+          },
+          {
+            "id": "creative_powers", "name": "Creative powers", "at": 0,
+            "kind": { "type": "repeat_until", "max_count": 64, "sentinel_hex": "00", "item": {
+              "id": "power", "name": "Power", "at": 0,
+              "kind": { "type": "switch", "selector": { "at": 1, "dtype": "u16le" }, "strict": true, "cases": [
+                { "value": 5, "fields": [
+                  { "id": "has", "name": "Present", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+                  { "id": "id", "name": "Power ID", "at": 1, "kind": { "type": "scalar", "dtype": "u16le" } },
+                  { "id": "enabled", "name": "Godmode enabled", "at": 3, "kind": { "type": "scalar", "dtype": "u8" } }
+                ] },
+                { "value": 11, "fields": [
+                  { "id": "has", "name": "Present", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+                  { "id": "id", "name": "Power ID", "at": 1, "kind": { "type": "scalar", "dtype": "u16le" } },
+                  { "id": "enabled", "name": "Far placement enabled", "at": 3, "kind": { "type": "scalar", "dtype": "u8" } }
+                ] },
+                { "value": 14, "fields": [
+                  { "id": "has", "name": "Present", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+                  { "id": "id", "name": "Power ID", "at": 1, "kind": { "type": "scalar", "dtype": "u16le" } },
+                  { "id": "spawn_rate", "name": "Spawn rate slider", "at": 3, "kind": { "type": "scalar", "dtype": "f32le" } }
+                ] }
+              ] }
+            } }
+          },
+          {
+            "id": "super_cart", "name": "Super Cart", "at": 0,
+            "kind": { "type": "bitfield", "dtype": "u8", "slices": [
+              { "id": "unlocked", "name": "Unlocked", "lsb": 0, "width": 1 },
+              { "id": "enabled", "name": "Enabled", "lsb": 1, "width": 1 }
+            ] }
+          },
+          { "id": "current_loadout_index", "name": "Current loadout", "at": 0, "kind": { "type": "scalar", "dtype": "i32le" } },
+          {
+            "id": "loadouts", "name": "Loadouts", "at": 0,
+            "kind": { "type": "repeat", "count": 3, "stride": 280, "item": {
+              "id": "loadout", "name": "Loadout", "at": 0,
+              "kind": { "type": "struct", "size": 280, "fields": [
+                { "id": "slots", "name": "Equipment slots", "at": 0,
+                  "kind": { "type": "repeat", "count": 20, "stride": 9, "item": { "id": "item", "name": "Equipment item", "at": 0,
+                    "kind": { "type": "use", "definition": "item9" }
+                  } }
+                },
+                { "id": "dyes", "name": "Dye slots", "at": 180,
+                  "kind": { "type": "repeat", "count": 10, "stride": 9, "item": { "id": "item", "name": "Dye item", "at": 0,
+                    "kind": { "type": "use", "definition": "item9" }
+                  } }
+                },
+                { "id": "hide", "name": "Hidden equipment slots", "at": 270, "kind": { "type": "bytes", "length": 10, "display": "hex" } }
+              ] }
+            } }
+          },
+          { "id": "voice_variant", "name": "Voice variant", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+          { "id": "voice_pitch_offset", "name": "Voice pitch offset", "at": 0, "kind": { "type": "scalar", "dtype": "f32le" } },
+          {
+            "id": "pending_refunds", "name": "Pending refunds", "at": 0,
+            "kind": { "type": "counted_repeat", "max_count": 512, "count_dtype": "i32le", "item": {
+              "id": "item", "name": "Refund item", "at": 0,
+              "kind": { "type": "use", "definition": "item9" }
+            } }
+          },
+          {
+            "id": "one_time_dialogues", "name": "One-time dialogues", "at": 0,
+            "kind": { "type": "counted_repeat", "max_count": 512, "count_dtype": "i32le", "item": {
+              "id": "dialogue", "name": "Dialogue", "at": 0,
+              "kind": { "type": "dotnet_string", "max_bytes": 1024 }
+            } }
+          }
+        ]
+      }
+    }
+  ]
+}

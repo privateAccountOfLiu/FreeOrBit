@@ -1,0 +1,34 @@
+typedef struct {
+    ushort red:5;
+    ushort green:5;
+    ushort blue:6;
+} Color <read=ColorText>;
+string ColorText(Color &c) {
+    string s;
+    SPrintf(s, "%02X:%02X:%02X", c.red, c.green, c.blue);
+    return s;
+}
+typedef struct {
+    char name[4];
+    short delta;
+    float factor;
+    Color color;
+} Details;
+typedef struct {
+    uchar version;
+    Details info;
+} Frame <read=FrameText, comment=FrameNote>;
+string FrameText(Frame &f) {
+    string s;
+    SPrintf(s, "%s/%d/%.2f/%03u", f.info.name, f.info.delta, f.info.factor, f.info.color.green);
+    return s;
+}
+string FrameNote(Frame &f) {
+    if (f.info.color.blue >= 32) return "high";
+    else if (f.info.delta < 0) return "negative";
+    else return "plain";
+}
+LittleEndian();
+Frame single;
+BigEndian();
+Frame rows[2];

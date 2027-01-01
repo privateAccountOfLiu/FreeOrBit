@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.short_circuit",
+  "name": "short-circuit",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "divisor",
+            "name": "divisor",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "bt-condition-2",
+            "name": "if expression (line 4)",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "if",
+              "condition": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 != 0 && 100 / $v0 > 2",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "divisor"
+                  }
+                }
+              },
+              "then": {
+                "id": "then",
+                "name": "then",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "accepted",
+                      "name": "accepted",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "scalar",
+                        "dtype": "u8"
+                      }
+                    }
+                  ]
+                }
+              },
+              "otherwise": {
+                "id": "else",
+                "name": "else",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "fallback",
+                      "name": "fallback",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "scalar",
+                        "dtype": "u8"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "id": "width",
+            "name": "width",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 != 0 ? 10 / $v0 : 2",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "divisor"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "payload",
+            "name": "payload",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "paged_array",
+              "element": "u8",
+              "count": 4294967295,
+              "count_from": {
+                "at": 0,
+                "dtype": "u32le",
+                "field": "width"
+              }
+            }
+          },
+          {
+            "id": "marker",
+            "name": "marker",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

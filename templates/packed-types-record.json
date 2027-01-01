@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "packed-types-record",
+  "name": "Shared packed type example",
+  "types": {
+    "State": { "kind": "enum", "storage": "i8", "members": { "Error": "-1", "Ready": "1" } },
+    "Entry": { "kind": "record", "fields": [
+      { "name": "id", "type": "u16be" },
+      { "name": "state", "type": "State" }
+    ] },
+    "Rows": { "kind": "array", "element": "Entry", "count": 2 },
+    "Packet": { "kind": "alias", "target": "Rows" }
+  },
+  "fields": [
+    { "id": "packet", "name": "Packet", "at": 0, "kind": { "type": "named", "name": "Packet" } }
+  ]
+}

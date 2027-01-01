@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "example.layout_union_array",
+  "name": "Variable records with overlapping views",
+  "fields": [
+    {
+      "id": "records",
+      "name": "Records",
+      "at": 0,
+      "description": "External example for examples/scripts/unions/data.txt. The raw, text and leading-byte views share each payload offset.",
+      "kind": {
+        "type": "layout_array",
+        "count": 2,
+        "program": {
+          "source": "import \"views.fobscript\" as Wire\n",
+          "modules": {
+            "views.fobscript": "layout Raw width\n  field_bytes bytes $width\nendlayout\n\nlayout Text width\n  field_utf8 name $width\nendlayout\n\nlayout Lead width\n  if_gt $width 0\n    field first u8\n  endif\nendlayout\n\nunion_layout Payload width\n  view raw Raw $width\n  view text Text $width\n  view lead Lead $width\nendunion_layout\n\nlayout Record\n  field length_ascii u8\n  let width $length_ascii - 48\n  field_layout payload Payload $width\n  field trailer u8\nendlayout\n"
+          },
+          "layout": "Wire::Record"
+        }
+      }
+    }
+  ]
+}

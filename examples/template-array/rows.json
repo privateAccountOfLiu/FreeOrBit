@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.rows",
+  "name": "rows",
+  "matchers": [],
+  "definitions": {
+    "bt_sequence_3_le": [
+      {
+        "id": "marker",
+        "name": "marker",
+        "at": 0,
+        "enum": {},
+        "kind": {
+          "type": "scalar",
+          "dtype": "u8"
+        }
+      },
+      {
+        "id": "bt-if-0",
+        "name": "if header.mode != 0",
+        "at": 0,
+        "description": "Binary Template branch at line 13",
+        "enum": {},
+        "kind": {
+          "type": "switch",
+          "selector": {
+            "at": 0,
+            "dtype": "u8",
+            "field": "header",
+            "members": [
+              "mode"
+            ],
+            "expr": "$raw != 0"
+          },
+          "cases": [
+            {
+              "value": 1,
+              "fields": [
+                {
+                  "id": "then",
+                  "name": "Then",
+                  "at": 0,
+                  "enum": {},
+                  "kind": {
+                    "type": "sequence",
+                    "fields": [
+                      {
+                        "id": "pixels",
+                        "name": "pixels",
+                        "at": 0,
+                        "enum": {},
+                        "kind": {
+                          "type": "paged_array",
+                          "element": "Bt_display_2",
+                          "count": 65535,
+                          "count_from": {
+                            "at": 0,
+                            "dtype": "u16le",
+                            "field": "header",
+                            "members": [
+                              "columns"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "default": [
+            {
+              "id": "default",
+              "name": "Else / default",
+              "at": 0,
+              "enum": {},
+              "kind": {
+                "type": "sequence",
+                "fields": [
+                  {
+                    "id": "words",
+                    "name": "words",
+                    "at": 0,
+                    "enum": {},
+                    "kind": {
+                      "type": "paged_array",
+                      "element": "u16le",
+                      "count": 65535,
+                      "count_from": {
+                        "at": 0,
+                        "dtype": "u16le",
+                        "field": "header",
+                        "members": [
+                          "columns"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "strict": false,
+          "size": null
+        }
+      }
+    ]
+  },
+  "types": {
+    "Bt_0_Header_le": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "count",
+          "type": "u64le"
+        },
+        {
+          "name": "columns",
+          "type": "u16le"
+        },
+        {
+          "name": "mode",
+          "type": "u8"
+        }
+      ]
+    },
+    "Bt_1_Pixel_le": {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "tag",
+          "type": "u8"
+        },
+        {
+          "name": "value",
+          "type": "u16le"
+        }
+      ]
+    },
+    "Bt_display_2": {
+      "kind": "presented",
+      "target": "Bt_1_Pixel_le",
+      "presentation": {
+        "value": [
+          {
+            "kind": "number",
+            "field": "tag",
+            "options": {
+              "format": "hex_upper",
+              "width": 2,
+              "precision": null,
+              "zero_pad": true,
+              "integer_bits": 32
+            }
+          },
+          {
+            "kind": "literal",
+            "text": ":"
+          },
+          {
+            "kind": "number",
+            "field": "value",
+            "options": {
+              "format": "hex_upper",
+              "width": 4,
+              "precision": null,
+              "zero_pad": true,
+              "integer_bits": 32
+            }
+          }
+        ]
+      }
+    }
+  },
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "header",
+            "name": "header",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "named",
+              "name": "Bt_0_Header_le"
+            }
+          },
+          {
+            "id": "rows",
+            "name": "rows",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "record_array",
+              "item": {
+                "id": "rows",
+                "name": "rows",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "use",
+                  "definition": "bt_sequence_3_le",
+                  "layout": "sequence"
+                }
+              },
+              "count": 9223372036854776000,
+              "count_from": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 + 0",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u64le",
+                    "field": "header",
+                    "members": [
+                      "count"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "trailer",
+            "name": "trailer",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

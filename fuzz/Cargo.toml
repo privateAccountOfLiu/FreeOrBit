@@ -1,0 +1,50 @@
+[package]
+name = "freeorbit-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+freeorbit-core = { path = "../crates/freeorbit-core" }
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "template_json"
+path = "fuzz_targets/template_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "structure"
+path = "fuzz_targets/structure.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pe"
+path = "fuzz_targets/pe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "search_pattern"
+path = "fuzz_targets/search_pattern.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "edits"
+path = "fuzz_targets/edits.rs"
+test = false
+doc = false
+bench = false

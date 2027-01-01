@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "example.aligned_record",
+  "name": "Aligned variable-length record",
+  "fields": [
+    {
+      "id": "record",
+      "name": "Record",
+      "at": 0,
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "label",
+            "name": "Label",
+            "at": 0,
+            "kind": { "type": "cstring", "max_bytes": 64, "display": "utf8" }
+          },
+          {
+            "id": "padding",
+            "name": "Alignment padding",
+            "at": 0,
+            "kind": { "type": "align", "boundary": 4 }
+          },
+          {
+            "id": "value",
+            "name": "Aligned value",
+            "at": 0,
+            "kind": { "type": "scalar", "dtype": "u32le" }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.controlled_loops",
+  "name": "controlled-loops",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "count",
+            "name": "count",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "total",
+            "name": "total",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "used",
+            "name": "used",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "i",
+            "name": "i",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "bt-loop-5",
+            "name": "for loop (line 5)",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "loop",
+              "condition": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 < $v1",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "i"
+                  },
+                  "v1": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "count"
+                  }
+                }
+              },
+              "max_iterations": 1024,
+              "item": {
+                "id": "body",
+                "name": "body",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "tag",
+                      "name": "tag",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "scalar",
+                        "dtype": "u8"
+                      }
+                    },
+                    {
+                      "id": "bt-if-0",
+                      "name": "if tag == 0",
+                      "at": 0,
+                      "description": "Binary Template branch at line 7",
+                      "enum": {},
+                      "kind": {
+                        "type": "switch",
+                        "selector": {
+                          "at": 0,
+                          "dtype": "u8",
+                          "field": "tag",
+                          "expr": "$raw == 0"
+                        },
+                        "cases": [
+                          {
+                            "value": 1,
+                            "fields": [
+                              {
+                                "id": "then",
+                                "name": "Then",
+                                "at": 0,
+                                "enum": {},
+                                "kind": {
+                                  "type": "sequence",
+                                  "fields": [
+                                    {
+                                      "id": "bt-flow-8",
+                                      "name": "bt-flow-8",
+                                      "at": 0,
+                                      "enum": {},
+                                      "kind": {
+                                        "type": "continue"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "default": [],
+                        "strict": false,
+                        "size": null
+                      }
+                    },
+                    {
+                      "id": "bt-if-1",
+                      "name": "if tag == 255",
+                      "at": 0,
+                      "description": "Binary Template branch at line 8",
+                      "enum": {},
+                      "kind": {
+                        "type": "switch",
+                        "selector": {
+                          "at": 0,
+                          "dtype": "u8",
+                          "field": "tag",
+                          "expr": "$raw == 255"
+                        },
+                        "cases": [
+                          {
+                            "value": 1,
+                            "fields": [
+                              {
+                                "id": "then",
+                                "name": "Then",
+                                "at": 0,
+                                "enum": {},
+                                "kind": {
+                                  "type": "sequence",
+                                  "fields": [
+                                    {
+                                      "id": "bt-flow-10",
+                                      "name": "bt-flow-10",
+                                      "at": 0,
+                                      "enum": {},
+                                      "kind": {
+                                        "type": "break"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "default": [],
+                        "strict": false,
+                        "size": null
+                      }
+                    },
+                    {
+                      "id": "bt-assign-11",
+                      "name": "bt-assign-11",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "total",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v1 + ($v0)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u8",
+                              "field": "tag"
+                            },
+                            "v1": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "total"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "bt-assign-12",
+                      "name": "bt-assign-12",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "used",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v0 + (1)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "used"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "step": {
+                "id": "step",
+                "name": "step",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "bt-assign-13",
+                      "name": "bt-assign-13",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "i",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v0 + (1)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "i"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "id": "rounds",
+            "name": "rounds",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "0"
+              }
+            }
+          },
+          {
+            "id": "bt-loop-15",
+            "name": "do-while loop (line 13)",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "loop",
+              "condition": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 < 2",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "rounds"
+                  }
+                }
+              },
+              "max_iterations": 1024,
+              "item": {
+                "id": "body",
+                "name": "body",
+                "at": 0,
+                "enum": {},
+                "kind": {
+                  "type": "sequence",
+                  "fields": [
+                    {
+                      "id": "bt-assign-16",
+                      "name": "bt-assign-16",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "assign",
+                        "target": "rounds",
+                        "value": {
+                          "at": 0,
+                          "dtype": "u64le",
+                          "view_length": true,
+                          "expr": "$v0 + (1)",
+                          "sources": {
+                            "v0": {
+                              "at": 0,
+                              "dtype": "u32le",
+                              "field": "rounds"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "id": "bt-if-2",
+                      "name": "if rounds == 1",
+                      "at": 0,
+                      "description": "Binary Template branch at line 15",
+                      "enum": {},
+                      "kind": {
+                        "type": "switch",
+                        "selector": {
+                          "at": 0,
+                          "dtype": "u32le",
+                          "field": "rounds",
+                          "expr": "$raw == 1"
+                        },
+                        "cases": [
+                          {
+                            "value": 1,
+                            "fields": [
+                              {
+                                "id": "then",
+                                "name": "Then",
+                                "at": 0,
+                                "enum": {},
+                                "kind": {
+                                  "type": "sequence",
+                                  "fields": [
+                                    {
+                                      "id": "bt-flow-18",
+                                      "name": "bt-flow-18",
+                                      "at": 0,
+                                      "enum": {},
+                                      "kind": {
+                                        "type": "continue"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "default": [],
+                        "strict": false,
+                        "size": null
+                      }
+                    }
+                  ]
+                }
+              },
+              "post_test": true
+            }
+          },
+          {
+            "id": "marker",
+            "name": "marker",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "payload",
+            "name": "payload",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "paged_array",
+              "element": "u8",
+              "count": 9223372036854776000,
+              "count_from": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 + $v1 + $v2 + $v3",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "total"
+                  },
+                  "v1": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "used"
+                  },
+                  "v2": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "rounds"
+                  },
+                  "v3": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "i"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

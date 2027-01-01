@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "example.versioned-header",
+  "name": "Versioned Header",
+  "fields": [
+    { "id": "version", "name": "Version", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+    { "id": "flags", "name": "Flags", "at": 1, "kind": { "type": "scalar", "dtype": "u8" } },
+    {
+      "id": "legacy_length",
+      "name": "Legacy payload length",
+      "at": 2,
+      "when": { "at": 0, "dtype": "u8", "op": "lt", "equals": 3 },
+      "kind": { "type": "scalar", "dtype": "u8" }
+    },
+    {
+      "id": "modern_length",
+      "name": "Payload length",
+      "at": 2,
+      "when": { "at": 0, "dtype": "u8", "op": "ge", "equals": 3 },
+      "kind": { "type": "scalar", "dtype": "u16le" }
+    },
+    {
+      "id": "legacy_payload",
+      "name": "Legacy payload",
+      "at": 4,
+      "when": { "at": 0, "dtype": "u8", "op": "lt", "equals": 3 },
+      "kind": {
+        "type": "bytes",
+        "length": 16,
+        "display": "ascii",
+        "length_from": { "at": 2, "dtype": "u8" }
+      }
+    },
+    {
+      "id": "modern_payload",
+      "name": "Payload",
+      "at": 4,
+      "when": { "at": 0, "dtype": "u8", "op": "ge", "equals": 3 },
+      "kind": {
+        "type": "bytes",
+        "length": 16,
+        "display": "ascii",
+        "length_from": { "at": 2, "dtype": "u16le" }
+      }
+    }
+  ]
+}

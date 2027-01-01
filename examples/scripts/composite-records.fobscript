@@ -1,0 +1,25 @@
+# Synthetic bytes: 02 34 12 FE 78 56 05. No production format registration.
+typedef EntryId u16le
+
+function read_entry index
+struct entry
+field id EntryId
+field count i8
+endstruct
+return {id: $id, count: $count, index: $index}
+endfunction
+
+function summarize data
+let first $data[0]
+return {total: len($data), first_id: $first.id, items: $data}
+endfunction
+
+field entries u8
+let records []
+repeat $entries index
+call item read_entry $index
+let records append($records, $item)
+endrepeat
+call summary summarize $records
+publish_value records $records
+publish_value summary $summary

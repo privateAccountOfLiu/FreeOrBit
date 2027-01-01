@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "example.namespaced-record",
+  "name": "Namespaced library type views",
+  "types": {
+    "Little::Shared::WordLE": { "kind": "alias", "target": "u16le" },
+    "Little::Shared::WordBE": { "kind": "alias", "target": "u16be" },
+    "Little::Shared::Access": { "kind": "flags", "storage": "u8", "members": { "Read": "1", "Write": "2" } },
+    "Little::Header": { "kind": "record", "fields": [ { "name": "code", "type": "Little::Shared::WordLE" }, { "name": "access", "type": "Little::Shared::Access" } ] },
+    "Big::Shared::WordLE": { "kind": "alias", "target": "u16le" },
+    "Big::Shared::WordBE": { "kind": "alias", "target": "u16be" },
+    "Big::Shared::Access": { "kind": "flags", "storage": "u8", "members": { "Read": "1", "Write": "2" } },
+    "Big::Header": { "kind": "record", "fields": [ { "name": "code", "type": "Big::Shared::WordBE" }, { "name": "access", "type": "Big::Shared::Access" } ] }
+  },
+  "fields": [
+    { "id": "little", "name": "Little-endian view", "at": 0, "kind": { "type": "named", "name": "Little::Header" } },
+    { "id": "big", "name": "Big-endian view", "at": 0, "kind": { "type": "named", "name": "Big::Header" } }
+  ]
+}

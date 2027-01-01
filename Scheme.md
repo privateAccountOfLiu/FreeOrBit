@@ -1,548 +1,466 @@
-## 构建高级十六进制编辑器策划方案
-
-### 1. 引言
-
-010 Editor 是一款功能强大的十六进制编辑器，广泛应用于二进制分析、逆向工程、数据恢复等领域。其核心优势在于灵活的**二进制模板系统**、强大的**脚本支持**、高效的大文件处理以及丰富的数据分析功能。本方案旨在利用 Python + PySide6 技术栈，实现一款功能对标 010 Editor 的高级十六进制编辑器，提供专业的编辑、解析、分析能力。
-
-### 2. 核心功能需求
-
-#### 2.1 基础十六进制编辑
-- **数据表示**：同时显示十六进制字节码、ASCII/Unicode 字符、十进制/其他进制数值。
-- **基本操作**：插入、删除、覆盖、复制、粘贴（支持十六进制文本、原始字节、C数组格式等）。
-- **光标与选择**：精确到字节/位的选择、块选择、列选择。
-- **地址跳转**：支持绝对地址、相对偏移、书签跳转。
-- **字节着色**：自定义字节范围高亮、结构体字段着色、搜索命中高亮。
-- **编辑历史**：完整的撤销/重做栈，支持任意步数回退。
-
-#### 2.2 高级编辑功能
-- **填充/覆写**：使用固定值、模式（递增/递减）、伪随机数填充指定范围。
-- **剪切/复制/粘贴**：支持跨文件、跨进程的二进制数据交换，格式包括原始二进制、十六进制文本、C/C++数组、Base64等。
-- **字节操作**：按位运算（与、或、非、异或）、算术运算（加、减、乘、除）、位移、字节序转换（大端/小端）。
-- **数据插入**：插入文件、插入模板生成的数据、插入重复模式。
-
-#### 2.3 模板与结构解析
-- **二进制模板系统**：
-  - 定义结构化数据类型（类似 C 结构体），支持基本类型（int8/16/32/64, float, double, char, string）和复合类型（数组、结构体、联合体、位域）。
-  - 支持条件分支、循环、函数等逻辑控制。
-  - 模板脚本语言：可使用 Python 子集或专用语法，实现动态解析。
-  - 实时解析与反馈：当光标移动或数据修改时，模板视图自动更新字段值。
-- **结构视图**：树形展示解析出的结构体字段，支持字段编辑、跳转、导出。
-- **变量监视**：显示当前作用域内的变量值，支持修改。
-- **模板库**：提供常见文件格式（PE、ELF、BMP、PNG、ZIP 等）的预定义模板，用户可自定义、导入/导出。
-
-#### 2.4 脚本支持
-- **脚本引擎**：集成 Python 解释器（嵌入式 CPython），允许用户编写 Python 脚本操作数据、控制编辑器、自动化任务。
-- **脚本功能**：
-  - 访问和修改文件数据（读/写/搜索）。
-  - 控制编辑器（光标移动、选区操作、视图切换）。
-  - 调用内置函数（校验和、加密、解压缩）。
-  - 与模板系统交互（动态生成模板、修改字段）。
-  - 插件化扩展：脚本可作为插件注册到菜单、工具栏、快捷键。
-- **脚本调试**：支持断点、单步执行、变量监视、输出日志。
-
-#### 2.5 搜索与替换
-- **搜索模式**：
-  - 字节序列（十六进制字符串）。
-  - 文本字符串（ASCII/Unicode，区分大小写/全词匹配）。
-  - 数值范围（整型/浮点型，支持字节序）。
-  - 正则表达式（针对文本区域）。
-  - 掩码搜索（忽略某些位）。
-- **搜索范围**：整个文件、选区、从光标到文件尾、所有打开的文件。
-- **替换功能**：支持替换为固定字节、模板生成数据、脚本计算结果。
-- **搜索结果列表**：显示所有匹配项的位置和上下文，支持双击跳转。
-- **增量搜索**：随输入实时高亮匹配项。
-
-#### 2.6 数据导入导出
-- **导入**：
-  - 从文件追加/插入/覆写。
-  - 从十六进制文本（如 xxd 输出）、C 数组、Base64、其他编码导入。
-  - 从模板定义生成数据（例如根据结构体定义生成二进制数据）。
-- **导出**：
-  - 选区导出为文件。
-  - 导出为十六进制文本、C/C++/Python 数组、Base64、HTML/RTF 格式化报告。
-  - 导出为结构化数据（JSON/XML/YAML，基于模板）。
-
-#### 2.7 文件比较与同步
-- **二进制比较**：以字节为单位显示两个文件的差异，支持差异高亮、同步滚动。
-- **智能比较**：识别插入/删除导致的偏移变化，支持对齐比较。
-- **差异合并**：将差异部分从一个文件复制到另一个文件。
-- **三向比较**（可选）：比较三个文件版本，辅助合并。
-
-#### 2.8 校验和与哈希
-- **内置算法**：
-  - 校验和：Checksum-8/16/32, CRC-8/16/32/64, Adler-32, Fletcher 等。
-  - 哈希：MD5, SHA-1, SHA-2 系列, SHA-3, Blake2, Whirlpool 等。
-- **自定义算法**：允许用户通过脚本定义新的校验算法。
-- **实时计算**：选区或整个文件的校验值实时显示在状态栏或独立面板中。
-
-#### 2.9 书签与注释
-- **书签**：在指定地址设置书签，支持命名、颜色标记、快速导航。
-- **注释**：为地址范围添加文本注释，支持导出为 JSON/XML 元数据。
-- **书签面板**：列表展示所有书签和注释，支持搜索、过滤、跳转。
-
-#### 2.10 性能优化（大文件处理）
-- **内存映射**：使用 `mmap` 处理大文件（>2GB），避免一次性加载到内存。
-- **分块加载**：对于超大文件，仅加载可见区域及邻近块，后台异步加载其他部分。
-- **延迟解析**：模板解析仅在需要时进行，并缓存结果。
-- **搜索优化**：使用 Boyer-Moore 等高效算法，支持后台搜索，实时取消。
-
-#### 2.11 界面与用户体验
-- **多标签页**：支持同时打开多个文件，独立工作区。
-- **窗口布局**：可停靠/浮动面板（结构视图、脚本控制台、搜索结果、书签、校验和等）。
-- **主题与配色**：内置亮色/暗色主题，支持自定义语法高亮颜色。
-- **快捷键自定义**：所有操作可配置快捷键。
-- **状态栏**：显示当前光标地址、选中范围大小、文件大小、模式（插入/覆盖）等。
-- **右键菜单**：上下文相关操作（复制为十六进制、跳转到地址、添加书签等）。
-
-#### 2.12 高级功能（扩展）
-- **内存编辑**：附加到进程，直接编辑进程内存（需平台特定实现）。
-- **磁盘编辑**：以管理员权限直接编辑物理磁盘/分区（需谨慎）。
-- **撤销历史视图**：可视化撤销栈，可跳转到任意历史状态。
-- **数据可视化**：将数据解释为图像（如原始像素）、音频波形等。
-- **版本控制集成**（可选）：与 Git 集成，显示文件差异历史。
-
----
-
-### 3. 技术架构设计
-
-#### 3.1 整体架构
-采用 **MVVM（Model-View-ViewModel）** 模式，使业务逻辑与界面解耦，便于测试和扩展。
-
-- **Model**：二进制数据模型（`BinaryDataModel`），负责底层数据存储、读写、通知更新。
-- **ViewModel**：提供面向视图的数据接口，封装选择、编辑命令、撤销/重做等状态。
-- **View**：基于 PySide6 的 QWidget 派生类，包括十六进制视图、结构视图、控制台等。
-- **Controller**：协调 Model 和 ViewModel，处理用户输入和应用程序逻辑。
-
-#### 3.2 核心组件
-
-| 组件                | 职责                                                                 | 技术选型                            |
-| ------------------- | -------------------------------------------------------------------- | ----------------------------------- |
-| 数据模型层          | 管理二进制数据，支持大文件映射，通知变更                             | Python `mmap`，自定义 `QAbstractTableModel` |
-| 十六进制视图        | 自定义绘图，显示十六进制和 ASCII，处理键盘/鼠标交互                  | 继承 `QAbstractScrollArea`，自定义绘制 |
-| 模板引擎            | 解析二进制模板，生成结构树，将结构体映射到数据地址                   | Python 嵌入（用户模板为 Python 脚本），或自定义 DSL |
-| 脚本引擎            | 执行用户 Python 脚本，访问编辑器 API                                 | 嵌入式 CPython（`exec` + 受限命名空间） |
-| 搜索模块            | 提供多种搜索算法，后台异步执行                                       | 使用 `QThread`，Boyer-Moore/KMP 等   |
-| 比较模块            | 实现二进制差异比较，支持动态对齐                                     | 基于最长公共子序列（LCS）或 Myers 算法 |
-| 校验和模块          | 内置多种算法，支持用户自定义                                         | Python `hashlib`, `zlib.crc32` 等    |
-| 插件系统            | 加载脚本插件，注册菜单/工具栏                                        | 动态导入 Python 模块                 |
-| 设置管理            | 保存/加载用户配置（快捷键、主题、最近文件等）                        | QSettings + JSON 文件                |
-| 撤销/重做系统       | 记录数据变更命令，支持合并连续操作                                   | 命令模式（`QUndoStack`）             |
-
-#### 3.3 关键技术点
-
-- **大文件处理**：使用 `mmap` 将文件映射到内存，通过指针访问，避免复制。对于写入操作，通过 `mmap` 的写模式直接修改内存，并通知视图更新受影响的区域。对于超大文件，可采用分段加载策略，但 Python 的 `mmap` 在 64 位系统上能处理数 TB 文件，前提是虚拟地址空间足够。
-- **自定义十六进制视图**：
-  - 在 `paintEvent` 中绘制网格、字节、字符、高亮。
-  - 计算每行显示的字节数（可配置），根据滚动位置计算可见区域。
-  - 处理鼠标点击定位到字节，支持鼠标拖动选择范围。
-  - 处理键盘输入（插入/覆盖模式），调用数据模型修改数据。
-  - 使用 `QTextLayout` 辅助文本渲染，提高性能。
-- **模板系统设计**：
-  - 设计一个 Python 类 `BinaryTemplate`，用户编写的模板实际上是一个 Python 模块，其中定义了继承自 `TemplateField` 的类，每个类对应一个结构体。
-  - 模板解析器：动态导入用户模板文件，实例化结构体类，通过反射获取字段信息，根据字段类型读取数据地址的值，生成树形结构。
-  - 支持字段的读写：当用户在结构视图中修改某个字段值时，自动计算新值并写入数据模型。
-  - 性能优化：只解析当前可见的结构区域，并缓存解析结果；当数据变化时，仅重新解析受影响的字段。
-- **脚本引擎集成**：
-  - 创建独立的 Python 解释器上下文，提供安全的 `globals` 和 `locals`。
-  - 提供编辑器 API 对象（如 `editor` 全局变量），封装数据访问、光标操作、UI 控制等功能。
-  - 使用 `PySide6.QtCore.QObject` 的 `pyqtSignal` 实现脚本与主线程的通信，确保 UI 更新在 GUI 线程。
-  - 脚本执行在 `QThread` 中，防止阻塞界面，支持中止。
-- **撤销/重做**：
-  - 使用 `QUndoStack` 管理命令，每个编辑操作（修改、插入、删除、填充等）对应一个 `QUndoCommand` 子类。
-  - 命令对象记录修改前后的数据范围，在 `redo`/`undo` 中调用数据模型更新。
-  - 支持将连续的插入/删除合并为单个命令，减少栈条目。
-- **搜索模块**：
-  - 在 `QThread` 中执行搜索算法，通过信号返回结果。
-  - 支持取消正在进行的搜索。
-  - 对于字节序列搜索，可先转换为字节串，使用内置 `find` 或 Boyer-Moore 实现。
-  - 对于正则表达式，仅应用于文本区域（ASCII/Unicode），二进制数据转字符串可能产生不可打印字符，需限制搜索范围。
-
----
-
-### 4. 详细实现方案
-
-#### 4.1 数据模型设计
-
-定义 `BinaryDataModel` 类，继承 `QAbstractTableModel`（用于在表格视图中展示，但实际十六进制视图自定义绘制，此处仅为便于与标准视图集成）。主要方法：
-- `__init__(self, file_path=None)`
-- `load_file(self, file_path)`：使用 `mmap` 映射文件，若文件不存在则创建内存缓冲区。
-- `data(self, index, role)`：返回指定行、列的数据（按字节）。
-- `setData(self, index, value, role)`：修改单个字节，返回成功与否。
-- `setDataRange(self, offset, data)`：批量写入数据，发射 `dataChanged` 信号。
-- `insert_bytes(self, offset, count)`：在指定位置插入字节，对于 mmap 文件，需要重新映射或使用临时文件，但最好避免插入操作导致大文件整体移动。实际实现中，对于支持插入的编辑器，通常将文件加载到内存中处理（对超大文件不友好），但可设计为将插入点之后的数据复制到新位置，用 mmap 也可以实现（在文件末尾扩展，然后移动数据）。为简化，初期可以限制插入操作为内存编辑模式，当文件大于阈值时提示。
-- `remove_bytes(self, offset, count)`：删除字节。
-- `rowCount(self)`：返回总字节数。
-- `columnCount(self)`：固定为 1（每单元格一个字节）或 16（每行16个字节）？模型应设计为按行存储，但自定义视图会直接根据偏移量请求数据，所以模型也可以提供按偏移量访问的方法。
-
-更简洁的方式：模型只提供基础的字节数组访问接口，不继承 `QAbstractTableModel`。自定义视图直接持有模型引用，通过模型方法读写数据。但为了利用 Qt 的信号/槽机制，模型需继承 `QObject`。
-
-#### 4.2 十六进制视图定制
-
-自定义 `HexEditor` 类，继承 `QAbstractScrollArea`。主要成员：
-- `model`：二进制数据模型引用。
-- `bytes_per_line`：每行显示的字节数（可配置，如 16）。
-- `row_height`：行高（像素）。
-- `char_width`：字符宽度（等宽字体）。
-- `cursor_pos`：当前光标位置（字节偏移）。
-- `selection_start/end`：选区范围。
-- `overwrite_mode`：插入/覆盖模式标记。
-- 字体、颜色方案等。
-
-重写方法：
-- `paintEvent`：遍历可见行，为每个字节计算位置，绘制十六进制表示和 ASCII 表示。根据光标和选区绘制高亮背景。使用 `QFontMetrics` 计算文本位置。
-- `mousePressEvent`/`mouseMoveEvent`：根据鼠标坐标计算字节索引，设置光标或选区。
-- `keyPressEvent`：处理方向键、Home/End、PageUp/Down、Delete、Backspace、字符输入（在覆盖/插入模式下修改数据）。
-- `resizeEvent`：根据宽度计算每行可容纳的字节数，更新 `bytes_per_line`。
-- `wheelEvent`：滚动视图。
-
-视图需要响应数据变化：连接到模型的 `dataChanged` 信号，重绘受影响区域。
-
-#### 4.3 模板系统实现
-
-##### 4.3.1 模板定义语言
-
-用户模板以 Python 模块形式编写，例如：
-
-```python
-from binary_template import Struct, UInt32, Char, Array, String
-
-class FileHeader(Struct):
-    magic = Char[4]
-    version = UInt32
-    flags = UInt32
-
-class Record(Struct):
-    id = UInt32
-    name = String(256)  # 固定长度字符串
-    data = Array(UInt32, 10)
-
-class MyTemplate(Struct):
-    header = FileHeader
-    record_count = UInt32
-    records = Array(Record, lambda self: self.record_count)  # 动态数组
-```
-
-核心基类 `Struct` 提供：
-- 字段定义（类属性）。
-- 从数据偏移量读取字段的方法。
-- 写入字段的方法。
-- 生成树形结构的方法。
-
-模板引擎动态加载用户模块，遍历所有 `Struct` 子类，实例化并绑定到数据模型，构建结构树。
-
-##### 4.3.2 模板解析器
-
-- `TemplateParser` 接收数据模型和根偏移量，构建字段树。
-- 每个字段对应一个节点，节点包含：字段名、类型、值、起始偏移、大小。
-- 树形结构通过 `QTreeView` 显示，支持编辑（双击值单元格，调用字段写入方法更新数据）。
-- 当数据模型变化时，仅重新解析受影响的字段（通过监听数据变化信号，判断变化区域是否在某个字段范围内）。
-
-##### 4.3.3 模板视图同步
-
-- 使用 `QTreeView` 显示字段树。
-- 自定义 `FieldItemDelegate` 提供值编辑。
-- 用户点击字段节点时，在十六进制视图中定位到对应偏移并高亮。
-- 实时更新：当数据被修改时，通过信号通知模板视图刷新字段值。
-
-#### 4.4 脚本引擎
-
-提供 `ScriptEngine` 类，管理 Python 解释器上下文，暴露 API 对象。
-
-API 对象设计示例：
-
-```python
-class EditorAPI:
-    def __init__(self, editor_widget):
-        self.editor = editor_widget
-
-    def get_data(self, offset, size):
-        """读取原始字节"""
-        return self.editor.model.read(offset, size)
-
-    def set_data(self, offset, data):
-        """写入字节"""
-        self.editor.model.write(offset, data)
-
-    def get_cursor(self):
-        return self.editor.hex_view.cursor_pos
+# FreeOrBit Rust Reconstruction Scheme
+
+## Mission
+
+Rebuild the [Python 1.x edition](https://github.com/privateAccountOfLiu/FreeOrBit/tree/legacy/python-1.x) in Rust as a Windows-first,
+high-performance and extensible binary and memory analysis workstation.
+
+The project has three permanent objectives:
+
+1. Implement every user-visible feature of the Python application. A safer or
+   more capable replacement is acceptable, but silent feature removal is not.
+2. Deliver an enterprise-grade analysis UI with persistent workspaces,
+   structured diagnostics, scalable panels and strong keyboard accessibility.
+3. Support high-performance file, process-memory, raw-device and remote-device
+   workflows without dense copies of large or sparse address spaces.
+
+The fixed distribution artifact is:
+
+`dist\release\freeorbit.exe`
+
+## Engineering Rules
+
+Delivery priority (2026-11-06): BT import is a bounded supplementary path, not
+an open-ended prerequisite for shipping. Keep the verified subset and stop
+further compatibility expansion in the current workstream. Prioritize runnable
+builds and subsequent general JSON/script, integration, architecture and UX work.
+Do not claim full BT compatibility from subset tests or corpus conversion counts.
+
+- Use 64-bit offsets and addresses throughout.
+- Stream large files and memory regions; never load an entire source by default.
+- Long-running search, parse, hash, compare, save and remote operations must not
+  block the UI thread.
+- Process and disk sessions are read-only by default. Direct writes require
+  explicit capability acquisition, confirmation, verification and audit data.
+- File save, process write-back, disk write-back and export-copy are distinct
+  commands with distinct semantics.
+- Keep Win32 unsafe code and native handles outside the UI and core algorithms.
+- Bind tools to stable session/view identifiers, never long-lived vector indices.
+- Do not execute legacy Python templates in the main process. Prefer bounded JSON,
+  sandboxed scripts or an isolated compatibility helper.
+- Every increment must pass formatting, workspace tests, strict Clippy, release
+  and dist builds, and GUI smoke validation.
+- Performance redesigns require benchmarks rather than assumptions.
+
+## Implemented Baseline
+
+### Complete or Improved
+
+- Streaming file source, 64-bit virtualized hex view and Piece Table editing.
+- Insert, overwrite, delete, one-step batch edits, undo and redo.
+- Atomic Save/Save As, F5 reload, multi-tab and command-line multi-file opening.
+- Adaptive 8/16/32-byte Hex and ASCII layout.
+- Hex/ASCII search, wildcard search, replace-current and Replace All.
+- Full bookmark editing, filtering, multi-delete and legacy JSON compatibility.
+- Hashes, byte tools, selection conversion and Hex text import/export.
+- Compare view, synchronized scrolling, difference navigation and dot plot.
+- ORF and typed numeric search with cancellation and result bounds.
+- Capstone multi-architecture disassembly.
+- PE32/PE32+ headers, sections, RVA mapping and entry-point VA disassembly.
+- Safe bounded JSON templates and common native format parsers.
+- Complete keyboard/context navigation, address history and float16 conversion.
+- Background cancellable disassembly with stale-result rejection and export.
+- Editable highlighted structures, external rules and safe legacy-template migration.
+- Persistent Binary/Memory/Compare workspaces, bounded autosave and crash recovery.
+- Win11-style light/dark/high-contrast themes, density/scale controls and runtime
+  English/Simplified Chinese shell text.
+- Sparse Windows process-memory sessions, maps, snapshots and audited controlled
+  write-back with pre-read and read-back verification.
+- Raw physical-disk/volume slices with sector-safe audited controlled write-back.
+- Per-user file association, elevation and explicit nonpersistent debug privilege.
+- Bounded user scripting without Python/native-object escape, including
+  cursor-relative navigation (`seek`, `skip`, `tell`) and endian-aware typed
+  scalar reads for non-sequential binary inspection.
+- ADB workstation plus bounded Frida attach/spawn, audited server lifecycle,
+  built-in GumJS module/IL2CPP summaries and address-preserving dumps.
+
+## Delivery Phases
+
+## Phase 0: Quality Baseline and Parity Ledger
+
+- Maintain a feature ledger mapping each Python menu, dialog, service and platform
+  module to `complete`, `partial` or `missing` Rust functionality.
+- Add benchmark coverage for fragmented edits, random viewport reads, save,
+  search, numeric scan and ORF throughput.
+- Add property tests comparing Document edit sequences against a `Vec<u8>` model.
+- Add fuzz targets for templates, structures, PE, search patterns and edits.
+- Establish Windows CI and repeatable GUI/distribution smoke scripts.
+- Record performance and UI baselines before structural redesign.
+
+Exit criteria: every Python feature is tracked; quality and performance regressions
+are measurable.
+
+## Phase 1: Application Decomposition
+
+Extract the monolithic application into:
+
+- `session/`: source/session identity, metadata and lifecycle.
+- `commands/`: shared commands used by menus, shortcuts and context menus.
+- `jobs/`: bounded background execution and result ownership.
+- `persistence/`: settings/workspace DTOs and atomic writes.
+- `platform/`: safe adapters, with Win32 code in a dedicated crate later.
+- `ui/shell.rs`, `ui/hex_view.rs`, `ui/tabs.rs`, `ui/status_bar.rs`.
+- Tool-specific panel/window state modules.
 
-    def set_cursor(self, offset):
-        self.editor.hex_view.set_cursor(offset)
-
-    def show_message(self, text):
-        QMessageBox.information(self.editor, "Script", text)
-
-    # 更多 API...
-```
-
-脚本执行：
-
-```python
-def run_script(self, script_code):
-    api = EditorAPI(self)
-    globals = {"editor": api, "__builtins__": __builtins__}
-    try:
-        exec(script_code, globals)
-    except Exception as e:
-        self.show_error(str(e))
-```
-
-脚本可注册为菜单项：通过扫描脚本文件夹，为每个脚本创建一个 `QAction`，点击时执行。
-
-#### 4.5 搜索与替换
-
-- `SearchDialog` 对话框，提供各种搜索选项。
-- `SearchWorker` 继承 `QThread`，执行搜索算法，通过信号返回匹配列表。
-- 结果在 `SearchResultsDock` 中显示为表格，双击跳转。
-- 替换操作：在用户确认后，对每个匹配项调用数据模型的 `setDataRange`。
-
-#### 4.6 文件比较
-
-- 实现 `BinaryCompare` 类，输入两个数据模型，计算差异列表。
-- 差异计算：基于 LCS（最长公共子序列）或 Myers 算法，得到编辑脚本（插入、删除、替换）。
-- 将差异转换为高亮区域，在比较视图中显示。
-- 比较视图：并排显示两个十六进制视图，同步滚动，差异高亮。
-- 合并功能：选择差异项，将一侧数据复制到另一侧。
-
-#### 4.7 校验和与哈希
-
-- 内置算法通过 Python 标准库实现。
-- 提供 `ChecksumDialog`，用户选择算法和范围，实时显示结果。
-- 用户自定义算法：通过脚本定义，脚本引擎可访问数据范围，返回校验值。
-
-#### 4.8 撤销/重做
-
-- 创建 `EditCommand` 基类，继承 `QUndoCommand`。
-- 具体命令：`ModifyCommand`（记录旧值和新值范围）、`InsertCommand`、`DeleteCommand`、`FillCommand` 等。
-- 数据模型在 `setDataRange` 等方法中创建命令并入栈。
-
-#### 4.9 性能优化
-
-- 使用 `mmap` 映射文件，避免将整个文件读入内存。
-- 视图绘制时只绘制可见区域，使用双缓冲。
-- 模板解析缓存：记录字段偏移，只重新计算受数据变化影响的字段。
-- 搜索使用 `QThread`，避免界面卡顿。
-- 对于超大文件的插入/删除，设计为临时文件辅助或提示用户转为内存编辑。
-
----
-
-### 5. 开发计划与里程碑
-
-| 阶段 | 周期 | 目标 |
-|------|------|------|
-| 1. 基础框架 | 2 周 | 搭建主窗口、多标签页、基础数据模型（内存模式）、自定义十六进制视图（只读+基本编辑）。 |
-| 2. 编辑核心 | 2 周 | 实现插入/删除、覆盖模式、选区操作、复制/粘贴、撤销/重做、状态栏。 |
-| 3. 搜索与比较 | 2 周 | 实现搜索对话框、后台搜索、搜索结果面板；实现文件比较视图。 |
-| 4. 模板系统 | 3 周 | 设计模板 DSL 和解析器，实现结构树视图、字段编辑、实时同步。 |
-| 5. 脚本引擎 | 2 周 | 集成 Python 解释器，提供 API，支持脚本菜单和运行对话框。 |
-| 6. 高级功能 | 2 周 | 校验和/哈希、书签与注释、导入/导出格式、填充/转换操作。 |
-| 7. 优化与测试 | 2 周 | 性能优化（大文件 mmap）、错误处理、单元测试、用户文档。 |
-| 8. 发布准备 | 1 周 | 打包（PyInstaller），制作安装包，撰写帮助文档。 |
-
-总计约 16 周（4 个月）。
-
----
-
-### 6. 挑战与风险
-
-- **大文件性能**：Python 的 `mmap` 对超大文件支持良好，但插入/删除操作会导致文件重写，性能较差。需提供“内存编辑模式”提示，或设计更高效的数据结构（如分块链表）。
-- **模板系统复杂性**：设计一个既灵活又易于使用的模板语言需要深思熟虑。可能先实现简单的类 C 结构体解析，再逐步增强。
-- **脚本安全性**：用户脚本可能执行危险操作（如删除文件、访问系统资源）。应提供受限的执行环境（`__builtins__` 限制），并提示用户。
-- **界面响应性**：后台搜索、模板解析需异步执行，避免阻塞 UI。合理使用 `QThread` 和信号。
-- **跨平台兼容性**：Python + PySide6 支持 Windows、Linux、macOS，但进程内存编辑等功能需平台特定实现，可能需要条件编译。
-- **撤销/重做与 mmap 的协调**：撤销操作需要保存修改前的数据，若直接修改 mmap，撤销时需恢复。可通过命令对象保存变更的原始数据（对于大范围修改可能内存开销大），或采用增量快照。
-
----
-
-### 7. 总结
-
-本策划方案详细阐述了使用 Python/PySide6 构建一款功能对标 010 Editor 的高级十六进制编辑器的功能需求、技术架构、实现细节和开发计划。通过合理利用 Python 生态（`mmap`、`hashlib`、`zlib`）和 PySide6 的 GUI 能力，可以实现一个高效、可扩展的二进制编辑工具。关键挑战在于大文件处理、模板系统设计和脚本集成，但通过分阶段迭代开发，可以逐步完善。最终产品将满足逆向工程、数据分析、嵌入式开发等领域的高级需求。
----
-
-### 8. 与 010 Editor 对照及后续迭代路线
-
-**010 Editor 要点（参考 [SweetScape 模板说明](https://www.sweetscape.com/010editor/templates.html)）**：Binary Template 将二进制解析为层次结构，语法接近 C/C++ 结构体，并支持 `if` / `for` / `while`、函数与复杂表达式；变量与文件中字节一一映射，可直接读写；内置多种格式模板，并有在线模板库。
-
-**FreeOrBit 当前已落地**：
-
-- **用户 `.py` 结构模板**（对齐 010「变量与文件中字节一一映射、可读写」的核心能力，语法为 Python）  
-  - 入口：`build_field_tree(model) -> list[FieldNode] | None`（`TEMPLATE_ENTRY_FN`）。  
-  - **`FieldNode.dtype`**：标量类型含 **小端/大端**：`u8`，`u16le|be`、`u32le|be`、`u64le|be`，`i32le|be`、`i64le|be`，`f32le|be`、`f64le|be`；设置后结构树「值」列可编辑，通过 `encode_field_value` 写回 `replace_range`（对齐 010 变量写回）。  
-  - **`freeorbit.template.builders`**：`u32_le` / `u16_le` / `i32_le` 等便捷函数，减少样板代码。  
-  - **导航**：双击「值」列进入编辑（有 `dtype` 时）；双击名称或偏移列将十六进制光标跳到字段 `offset`。**编辑 → 在结构树中定位到光标**（**Ctrl+J**）：按当前十六进制光标选中结构树中**包含该偏移的最内层字段**（对齐 010「Jump to Template Variable」；会显示结构面板）。  
-  - **十六进制区联动（对齐 010 悬停/轮廓思路）**：光标所在字段在编辑区以**半透明青色**覆盖对应字节范围；鼠标悬停字节时，**工具提示**显示从根到该字节的字段路径（`父 > 子 > 字段`）。  
-  - **打开文件时自动加载模板**（默认开启）：**设置 → 外观与行为 → 结构模板** 中可关闭；启用后，在通过「打开」载入新文件时若 `QSettings` 中存有上次成功加载的模板路径且文件仍存在，则**静默加载**该模板（与启动时 `restore_saved_template` 互补）。  
-  - **按扩展名 / Magic 自动选模板**（默认启用规则开关）：在同一设置页编辑多行规则（`ext:.exe=路径`、`magic:偏移:十六进制=路径`），打开文件时**优先**按规则顺序匹配；命中则加载对应 `.py`；无命中再回退「上次模板」。实现见 `freeorbit/template/auto_template.py`。  
-  - **填充 / 字节运算面板**：底部停靠 **「填充 / 字节运算」**（**窗口**菜单可显示），支持选区或手动范围、固定/递增/递减填充，以及 XOR/AND/OR/NOT、循环左移、2/4 字节 endian 交换；经 `ModifyBytesCommand` 记入撤销栈。  
-  - 未加载模板或返回 `None` 时，使用内置 **前 256 字节 DWORD 预览**（DWORD/BYTE 同样带 `dtype` 可写回）。  
-  - 模板校验失败时回退内置树；`QSettings`：`structure/last_template_path` 持久化并在启动恢复。  
-  - 示例：仓库 `templates/example_build_field_tree.py`；**内置模板**：`freeorbit/resources/templates/`（随包分发），结构面板 **「内置模板」** 菜单可加载（当前含 **PE DOS 头** `pe_dos_header`）。  
-- **启动体验**：`SplashScreen` 深色主题 + 矩形线框 + **0～100% 线性进度条**（启动阶段分步更新）；`splash.theme` / `splash.ui` 状态文案。  
-- **脚本面板**：默认**隐藏**，通过「窗口 → 显示脚本面板」打开；受限 `editor` API。
-
-**与 010 的差距与下一步（按优先级）**：
-
-| 方向 | 现状 | 下一步 |
-|------|------|--------|
-| 结构模板 | Python + `FieldNode` + 写回 + builders + **内置模板菜单** + **Ctrl+J** + **光标字段底色** + **悬停路径** + **打开文件可选自动加载模板** | 按扩展名/魔数自动匹配、在线模板库、多字段同时描边、缓存与增量解析 |
-| 脚本 | 受限 `editor` | 与模板 API 互通；可选 `QThread` 执行 |
-| 搜索 / 比较 / 校验 | **十六进制搜索支持 `??` 单字节通配**；比较/校验基础能力 | 增量搜索、更多哈希、三向比较（见 2.x 节） |
-| 大文件 | mmap 阈值 | 可见区优先、后台搜索取消策略强化 |
-| 体验 | 启动画面、主题、i18n | 快捷键可配置、在线模板库对接文档 |
-
-**建议优先级（对齐第 2 节）**：① 模板内控制流与数组展开；② 搜索替换增强；③ 书签注释导出；④ 填充与批量字节运算面板化。
-
-### 8.1 与 010 Editor 官方能力对照（差距分析）
-
-依据 [SweetScape — Binary Templates](https://www.sweetscape.com/010editor/templates.html) 公开说明，010 还具备而 FreeOrBit **尚未实现或仅部分等价** 的能力包括：
-
-| 010 Editor | FreeOrBit 现状与说明 |
-|------------|----------------------|
-| 类 C 模板语法 + `if` / `for` / `while`、函数 | 使用 **Python** 在 `build_field_tree` 中实现控制流，更灵活但非 010 语法 |
-| 打开文件时 **自动套用** 模板 | **已实现**：扩展名/Magic 规则（设置页多行）优先，其次「上次模板」；非魔数库内置推断 |
-| **Template Archive** 在线模板库 | 未对接；已提供包内 `resources/templates/`（如 `pe_dos_header`）可扩展 |
-| **Jump to Template Variable**（从地址反查变量） | **已实现**：编辑菜单「在结构树中定位到光标」/ **Ctrl+J**，选中包含光标偏移的最内层字段 |
-| **Struct outlining**（十六进制区框选 struct 范围） | **部分实现**：随**光标**高亮当前字段字节范围（非鼠标下 struct、非多字段同时描边） |
-| 模板/脚本 **集成调试器**（断点、单步、监视） | 未实现 |
-| **FSeek / FTell**、按需 **On-Demand Structures** | 未实现；模板通过 `model.read` 随机访问可部分替代 Seek |
-| 变量 **着色**（SetBackColor 等） | 未实现 |
-| **大端/小端** 在模板内切换 | 已支持 `u32be` / `u16be` 等与 `*le` 成对 dtype；与 010 `BigEndian()` 部分等价 |
-| 与 **脚本** 双向修改模板变量 | 脚本为受限 API；与结构树未自动联动 |
-| 搜索 **掩码字节**（忽略若干半字节/字节） | **已实现**：搜索框支持 `??` 表示通配一字节（如 `48??6C`）；不支持单 `?` 半字节通配 |
-| **Android 动态插桩 / ADB**（对标 Frida 类能力） | **未实现**（规划见 **§8.7**）：与 Windows 进程内存路径独立；优先复用 Frida 官方栈，而非在应用内自研 Gum 级引擎 |
-
-**已对齐或接近的核心价值**：二进制 ↔ 层次化字段展示、字段值编辑写回、树形导航、Python 生态扩展；适合作为逆向/分析工具链中的一环持续迭代。
-
-### 8.2 010 Editor 官方能力概要（Web 检索摘要）
-
-以下归纳自 [SweetScape — Full Feature List](https://www.sweetscape.com/010editor/features.html) 与 [Binary Templates](https://www.sweetscape.com/010editor/templates.html) 公开页面，用于**产品对标**与路线图优先级，**不表示** FreeOrBit 需逐项实现。
-
-| 类别 | 010 侧要点（摘录） |
-|------|-------------------|
-| **编辑与视图** | 无限撤销/重做、多文档、分割视图、同步滚动、地址显示格式（十六进制/十进制/扇区等）、标尺、当前行高亮、修改字节高亮、Mini Map（v12+）、每行字节数/分组可配 |
-| **二进制模板** | 类 C 语法、`if`/`for`/`while`、变量与字节映射、Inspector/计算器/脚本联动修改变量、**悬停提示**当前字节对应变量、**struct 轮廓线**（v14）、**自动运行模板**、枚举下拉、位域、联合体、`#include`、自定义读写函数、**Jump to Template Variable** |
-| **脚本** | 独立脚本语言（`.1sc`）、与模板集成、在线脚本库 |
-| **其它** | 多剪贴板、高亮规则、工作区/工程、进程与磁盘编辑、**外部缓冲刷新**、**ORF 滑窗分析**、反汇编器（Capstone）、集成计算器等 |
-
-**FreeOrBit 差异化定位（策划）**：
-
-- 技术栈为 **Python + PySide6**，模板与脚本均围绕 **Python** 与 `BinaryDataModel` / `FieldNode` 展开，**不复制** 010 的 `.bt` / `.1sc` 语法，而是提供等价能力（解析树、写回、快捷键导航）的持续补齐。
-- 短期优先补齐 **与模板联动的可视化**（已部分落地：悬停字段路径 ToolTip、随光标 struct 范围底色）、**按扩展名自动套用模板** 与 **搜索/比较** 深度；中长期视需求评估 Mini Map、工程/工作区等重量级特性。
-
-### 8.3 进程 / 磁盘编辑与反汇编（MVP）
-
-| 能力 | 实现要点 | 限制 |
-|------|----------|------|
-| **进程内存** | `文件 → 打开进程内存…`：PID、起始 VA（可选「相对映像基址」）；按页 `ReadProcessMemory` 读入缓冲，`保存` 写回；关标签 `CloseHandle`。 | 仅 Windows；需相应权限；单次读取长度按区域截断（上限同实现，如 64MB）。 |
-| **原始磁盘/卷** | `文件 → 打开原始磁盘/卷…`：设备路径、偏移、长度；`os.open` 读切片，`保存` 写回同偏移；确认对话框强提示风险。 | 需管理员；误写可致数据损坏；单次读写上限 64MB。 |
-| **反汇编** | 依赖 **Capstone**（`pyproject` 已声明）；`工具 → 反汇编面板` 或窗口菜单显示停靠区；从光标或选区（≤4KB）解码，可选 x86/x64/ARM/ARM64/MIPS/RISC-V 等。 | 未自动检测 CPU 架构；解码失败时提示换架构。 |
-
-**填充/字节运算** 停靠区默认**隐藏**，与脚本面板一致，通过「窗口」菜单打开。
+Introduce stable `SessionId`, `ViewId`, `SessionKind`, `AddressSpace`,
+`SessionCapabilities`, `DocumentViewState` and `SourceGeneration`.
 
-#### 8.3.1 进程模块地址显示（Cheat Engine 风格）
-
-| 要点 | 说明 |
-|------|------|
-| **数据来源** | Windows：`EnumProcessModules` 枚举句柄 → 对每个模块 `GetModuleInformation` 取 `lpBaseOfDll` 与 `SizeOfImage` → `GetModuleBaseNameW` 取短文件名（如 `game.exe`、`ntdll.dll`）。 |
-| **命中规则** | 对当前字节 VA `v`，若存在模块满足 `base ≤ v < base + SizeOfImage`，则 **RVA = v − base**；多区间异常重叠时取 **base 最大** 的命中模块（与常见调试器启发式一致）。 |
-| **界面** | **Hex 左侧列**：命中 → `短文件名+0xRVA`（过长文件名截断）；未命中任何模块 → **页内偏移**（相对当前载入页，非负）。**状态栏**主行同步：`模块偏移` 或 `页内偏移`，并保留 **VA**、**页基址**、**主模块基址** 等附加行。 |
-| **刷新** | 打开进程、**F5 刷新**、**跳转到 VA 并切换分页** 时重新枚举模块列表（DLL 可能加载/卸载）。 |
-| **限制** | 仅 PSAPI 提供的已加载模块；**堆、映射内存、无 PE 头区域** 无法命中模块，只能显示页内偏移与绝对 VA；权限不足时列表为空并降级为仅页内偏移。 |
-
-### 8.4 刷新与外部缓冲
-
-| 能力 | 行为要点 |
-|------|----------|
-| **入口** | 工具栏「刷新」图标、**编辑 → 刷新**、快捷键 **F5**（与常见「刷新」习惯一致）。无外部来源时动作禁用。 |
-| **进程内存** | 文档保存 **PID、基址、长度**；刷新时短时 `OpenProcess` → `ReadProcessMemory` → `CloseHandle`，用新数据替换缓冲，并重新挂接外部保存/关闭钩子。 |
-| **磁盘切片** | 保存 **规范化设备路径、偏移、长度**；刷新时再次 `read_device_range` 读入同范围。 |
-| **普通文件** | 若存在磁盘路径则 `load_file` 重载；若当前缓冲**已修改**，弹出确认是否**放弃本地修改**。 |
-| **撤销栈** | 外部重载或文件重载成功后 **清空撤销/重做栈**，避免与真实数据源不一致。 |
-| **未命名/纯内存** | 无可刷新来源时禁用或提示。 |
-
-### 8.5 ORF（只读分析）
-
-| 要点 | 说明 |
-|------|------|
-| **概念** | 在字节流上以 **滑窗步长 = 类型宽度**（小端 `struct` 解析）将窗口解释为 `i8/u8/i16…/f64` 等标量，按 **数值区间包含** 与 **排除区间** 筛选。 |
-| **阅读框相位** | **文件绝对偏移 mod 类型宽度** 得到 `r∈[0,w)`（类比分子生物学阅读框）；匹配按 **r** 分组展示于左侧树。 |
-| **界面** | 独立窗口（**工具 → ORF…**）：类型、最小/最大值、排除区间、可选「仅当前选区」；**左侧树形表**：按相位分组，列偏移 / 原始字节(hex) / 解析值；**右侧** **QPainter** **频数–偏移** 直方图（按绝对地址分箱，不强制依赖 QtCharts）。 |
-| **性能** | 扫描在 **QThread** 中执行，主线程更新进度与分批结果；单区扫描上限与进程缓冲一致（如 **64MB**），表格展示可截断并显示总匹配数。 |
-
-### 8.6 与 Cheat Engine 对标（范围说明）
-
-| 范围 | 内容 |
-|------|------|
-| **已具备 / 本期对齐** | 进程内存打开与写回、磁盘原始切片、外部缓冲 **F5 刷新**、打开进程对话框内 **VirtualQuery** 辅助可读区、**多模块枚举 + VA 命中**，Hex/状态栏 **「模块名+偏移」**（与 CE 模块+偏移展示一致，Windows）。 |
-| **未纳入（中长期）** | 指针扫描、变速、代码注入、内核驱动级读写等 CE 高级能力；可在后续版本单独立项。 |
-
-### 8.7 Android 动态插桩与 ADB（规划）
-
-本节说明在 **已具备 Windows 进程内存读写**（§8.3）之外，向 **Android 设备** 扩展 **「对标 [Frida](https://frida.re/) 水平的动态插桩」** 时的**技术边界、参考开源栈与分阶段路线**。**不表示**短期内在本仓库内用 Python 重写 [frida-gum](https://github.com/frida/frida-gum) 级 Hook 引擎。
-
-#### 8.7.1 目标与边界
-
-| 要点 | 说明 |
-|------|------|
-| **合法用途** | 面向**授权范围内**的自有应用、安全研究或教学环境；用户须遵守当地法律与平台协议。 |
-| **产品边界** | 策划**不**覆盖协助绕过 DRM、反作弊、付费墙等场景；相关风险与合规由用户自行承担。 |
-| **设备与数据** | **root**、解锁 Bootloader、刷机等可能影响保修与数据安全；**用户自担风险**。 |
-
-#### 8.7.2 ADB 与 Frida 的关系（为何不能「只用 ADB 完成 Hook」）
-
-- **[Android Debug Bridge（adb）](https://developer.android.com/tools/adb)**：主机与设备 `adbd` 之间的**命令、文件传输、端口转发**通道（如 `adb shell`、`adb push`/`pull`、`adb forward`）。可用于部署组件、查看日志、辅助调试，但**不提供**与 Frida 同类的进程内 **inline hook**、**Interceptor**、**Stalker** 等能力。
-- **Frida 能力**来自独立开源栈 + 设备侧服务，而非 ADB 本身：
-  - **[frida-gum](https://github.com/frida/frida-gum)**（C）：插桩核心、`Interceptor`、多架构代码重写、[Stalker](https://frida.re/docs/stalker/) 等。
-  - **[frida-core](https://github.com/frida/frida-core)**：会话、注入、**GumJS** 脚本生命周期与主机协同（实现语言含 Vala 等）。
-  - **设备侧 [frida-server](https://github.com/frida/frida/releases)**：在设备上监听（常见端口 **27042**），主机经 USB 或 TCP 连接。
-- 官方 [Frida — Android](https://frida.re/docs/android/) 说明典型路径为 **已 root 设备**上运行 `frida-server`；**无 root** 时可考虑 **frida-gadget** 嵌入应用等路径（工程复杂度与合规要求更高）。
-
-**结论**：「对标 Frida 水平」应理解为 **能力对标**（附加进程、JS 脚本、Hook、消息通道），实现上**优先复用 Frida 官方组件与 API**（如主机侧 **frida-python**），而非在 FreeOrBit 内重复实现 Gum。
-
-#### 8.7.3 与 FreeOrBit 现有能力的关系
-
-| 维度 | Windows（当前） | Android（规划） |
-|------|-----------------|-----------------|
-| **内存访问** | `ReadProcessMemory` / 打开进程对话框 | 与 Linux/Android、`ptrace`/SELinux、ART/JNI 相关；宜通过 **Frida API** 或受控 dump，而非照搬 Win32 |
-| **产品形态** | 单应用内 Hex + 外部缓冲刷新 | 宜为 **可选子系统**（可选依赖、独立 UI 入口），避免与 Windows 代码强耦合 |
-
-#### 8.7.4 能力分级（路线图）
-
-| 级别 | 内容 | 说明 |
-|------|------|------|
-| **L1** | 主机侧 **ADB 封装** | 设备列表、包名/进程列表、受控 `adb shell`、文件拉取等；与十六进制编辑弱相关，可独立交付。 |
-| **L2** | **frida-python（可选依赖）** | UI 内：附加进程、加载/编辑脚本、展示 **Message** 通道；对齐 Frida CLI 核心工作流（依赖本机/venv 安装 Frida 与设备上 **frida-server** 版本匹配）。 |
-| **L3** | 与 **编辑器联动** | 将指定内存范围经 Frida **dump 到临时缓冲**，在 FreeOrBit 中以 `BinaryDataModel` 打开；需明确 **API 边界**与权限提示。 |
-
-**工程落地（初版）**：已实现 **L1–L3** 最小闭环——主窗口停靠 **「Android / Frida」**（默认隐藏，**窗口**菜单中「显示 Android 调试面板」）；`freeorbit/platform/android_adb.py` 封装 `adb`；`freeorbit/services/android_hook_dock.py` 提供 ADB / Frida / 内存 Dump 三页；Frida 为可选依赖（`pip install -e ".[android]"` 或 `pip install frida`），设备侧需自行部署匹配版本的 **frida-server**。
-
-#### 8.7.5 非目标（显式）
-
-- 短期内不在本仓库用 Python **自研** 与 frida-gum 等价的通用 Hook 引擎。
-- 不承诺 **无 root** 下与 root 设备**同等**功能；不承诺覆盖所有厂商 ROM / 加固应用。
-- 不将 ADB 本身宣传为「Hook 引擎」。
-
-#### 8.7.6 技术风险
-
-| 风险 | 说明 |
-|------|------|
-| **root / SELinux** | 权限不足时注入失败或行为不一致。 |
-| **检测与对抗** | 应用可能检测 `frida-server` 进程、端口或内存特征；需用户自行处理重命名、迁移路径等（参见官方 Android 文档提示）。 |
-| **架构与版本** | 设备 CPU（arm64 / x86_64 等）需匹配 **frida-server** 构建；Frida 与主程序版本需兼容。 |
-| **打包** | 若集成 Python 绑定或附带二进制，**Nuitka onefile** 体积与许可条款需单独评估。 |
-
-#### 8.7.7 许可与依赖
-
-- Frida 各组件许可证以 **[frida/frida](https://github.com/frida/frida)** 及子仓库声明为准（请勿在本文档中写死 SPDX 字符串；集成前由维护者核对分发义务）。
-- FreeOrBit 主工程为 **Apache-2.0**；若捆绑或自动下载 Frida 预构建产物，需在**用户协议/关于**中说明第三方组件及**可选**性质。
-
-#### 8.7.8 外部参考链接（检索摘要）
-
-| 资源 | 用途 |
-|------|------|
-| [frida-gum](https://github.com/frida/frida-gum) | 插桩底层库 |
-| [frida-core](https://github.com/frida/frida-core) | 会话与注入编排 |
-| [Frida Releases](https://github.com/frida/frida/releases) | `frida-server` 预构建二进制 |
-| [Frida — Android](https://frida.re/docs/android/) | 设备准备、`adb` 与 `frida-server` 部署流程 |
-| [Android Developers — adb](https://developer.android.com/tools/adb) | ADB 能力与限制 |
+Exit criteria: `FreeOrBitApp::update` composes views and dispatches actions; tool
+lifecycle is not tied to tab indices; behavior remains unchanged.
 
+## Phase 2: Source, Snapshot and Document Scalability
+
+- Define exact positional-read and partial-read semantics for `ByteSource`.
+- Add source identity, generation, richer capabilities and regions/segments.
+- Replace shared seek-cursor file reads with concurrent positional reads.
+- Add `ByteView` and immutable `DocumentSnapshot`.
+- Make algorithms operate on snapshots without copying whole ranges.
+- Enforce fixed-length source policy in the Document layer.
+- Add history memory budgets and prepare block/spool-backed large edits.
+
+Exit criteria: concurrent reads are safe; background tasks see stable revisions;
+fixed sources cannot resize; large scans do not need complete copies.
+
+## Phase 3: Unified Job System
+
+Implement a bounded `JobManager` with job IDs, cancellation, progress, batched
+results, session/revision/generation identity and repaint notification.
+
+Migrate in order: ORF, numeric search, ordinary search, digest, compare, structure
+parsing, disassembly, save/export and large byte transforms.
+
+Exit criteria: expensive operations keep the UI responsive; shutdown reclaims
+workers; stale results are rejected or clearly marked.
+
+## Phase 4: Enterprise Workspace UI
+
+- Preserve the current restrained light visual language while tokenizing colors.
+- Add a dock workspace: Explorer/Bookmarks/Structure on the left,
+  Hex/Disassembly/Memory Map in the center, Inspector/Source Details on the right,
+  and Results/Tasks/Diagnostics at the bottom.
+- Add Binary, Memory and Compare layout presets and persistent custom layouts.
+- Add scalable session tabs with overflow, reorder, close variants and source state.
+- Create one command registry and `Ctrl+Shift+P` command palette.
+- Add structured notifications, diagnostics and concurrent task status.
+- Add virtualized tables for processes, regions and large result sets.
+
+Exit criteria: all panels can be hidden/recovered, layouts persist, large lists are
+virtualized and the Hex editor keeps adequate space.
+
+## Phase 5: Editor and Analysis Parity Polish
+
+- Hex context menu: copy Hex/ASCII/address, paste, export, convert, bookmark,
+  disassemble and structure actions.
+- Home/End/PageUp/PageDown, Tab mode toggle and optional nibble navigation.
+- Go To dialog with history and file/VA/RVA/module/physical address modes.
+- float16 conversion and manual byte-tool ranges.
+- Structure field hover path and range highlight in Hex.
+- Debounced background disassembly following cursor, selection, architecture and
+  revision; ASM/TXT export; instruction-to-file navigation.
+- Virtualize disassembly, search, ORF, numeric, bookmark and structure result views.
+- Add accessible names/focus and an optional screen-reader Hex table mode.
+
+Exit criteria: original editor interactions are covered and analysis navigation is
+bidirectional without blocking the UI.
+
+## Phase 6: Settings, Persistence, Theme and I18n
+
+Store versioned data under `%LOCALAPPDATA%\FreeOrBit`:
+
+- `settings-v1.json`, `workspace-v1.json`, `logs/`, `cache/`, `autosave/`,
+  `plugins/`.
+
+Implement runtime English/Simplified Chinese, System/Light/Dark/High Contrast,
+fonts, scaling, density, bytes-per-row policy, endian/address defaults, task limits,
+recent files, Go To history, layouts, template directories and accessibility.
+
+Use atomic writes, migrations, validation and corruption recovery. Never persist
+live handles.
+
+Exit criteria: language/theme/layout survive restart and damaged configuration does
+not prevent startup.
+
+## Phase 7: Editable Structures and Template Ecosystem
+
+- Add symmetric scalar/bytes encoding with range and endian validation.
+- Apply a field write as one undoable edit and immediately reparse.
+- Add external template directories, registration, magic/extension auto-match,
+  manual override, built-in chooser and last-template persistence.
+- Add a Python-template migration/reporting utility for declarative templates.
+- Bound template file size, parse time, output and resource consumption.
+
+Exit criteria: fields are safely editable; templates auto-match predictably; no
+arbitrary Python executes in the main process.
+
+## Phase 8: Read-Only Windows Process Sessions
+
+Add a `freeorbit-windows` crate containing isolated Win32/unsafe code and RAII
+handles. Implement process/application/window discovery, architecture, modules,
+`VirtualQueryEx`, minimum-rights `OpenProcess`, `ReadProcessMemory` and rich errors.
+
+Build a virtualized process picker and sparse live Session with region map, module
+RVA, page cache, partial/unreadable bytes, LIVE/DISCONNECTED state, refresh,
+reconnect, snapshot and export.
+
+Exit criteria: target exit and inaccessible regions are safe; no dense 0-to-max-VA
+allocation; default attach requests no write access.
+
+## Phase 9: Memory Map, Snapshots and Live Comparison
+
+- Region table with Start/End/Size/State/Protection/Type/Module/Section/Path.
+- R/W/X/Guard/Image/Mapped/Private filtering and module grouping.
+- Follow cursor, double-click navigation, region search/export/bookmark.
+- Snapshot region/module/all readable memory.
+- Compare live memory to snapshots and highlight changed/stale bytes.
+
+Exit criteria: large maps are virtualized, holes remain sparse and snapshots can be
+saved/analyzed as independent read-only sessions.
+
+## Phase 10: Controlled Process Writes
+
+- Explicitly acquire write rights per session.
+- Track and write dirty ranges only.
+- Re-read before write; display PID/module/VA/old/new bytes.
+- Confirm, `WriteProcessMemory`, flush instruction cache where needed, verify and
+  audit every operation.
+- Keep failed writes in the overlay and label Undo as best effort for live targets.
+
+Exit criteria: normal Save never writes a process; Save As exports; races are not
+silently overwritten.
+
+## Phase 11: Raw Disk and Volume Sessions
+
+- PhysicalDrive/volume paths, geometry, sector sizes, partition data, offset/LBA.
+- Fixed-length, read-only default sessions with refresh, export, search and parsing.
+- Controlled write mode with administrator status, destructive warnings, alignment,
+  optional lock/dismount, dirty-range flush and verification.
+
+Exit criteria: read-only mode cannot write; unaligned/out-of-range operations fail in
+the platform/core layer; write failure retains overlays.
+
+## Phase 12: Windows Integration
+
+- HKCU Open-with registration/detection/removal.
+- Optional UAC `runas` restart and visible administrator state.
+- Explicit, nonautomatic `SeDebugPrivilege` workflow.
+- Embedded icon, About dialog, native startup errors and optional splash.
+
+Exit criteria: file association requires no administrator rights and quoted command
+lines handle spaces safely.
+
+## Phase 13: Safe Scripting and Extensions
+
+Prefer bounded Rhai/Lua or WASM. If exact Python compatibility is required, use an
+isolated helper process with narrow, versioned IPC rather than unrestricted embedded
+CPython.
+
+Expose `editor.read`, `write`, cursor access, messages, session metadata and region
+queries through capabilities. Add CPU/time/memory/output limits, cancellation,
+read-only snapshots by default and one undo transaction per script.
+
+Never expose native handles. Run native extensions out of process.
+
+Exit criteria: infinite scripts terminate; permissions are enforced; script failure
+cannot corrupt application state.
+
+## Phase 14: Android and ADB
+
+- Configurable ADB path and device serial.
+- Device/package/process discovery, shell, logs and cancellable background tasks.
+- Import device files/dumps as memory sessions.
+- Strict argument passing, timeout and output limits; no shell-string concatenation.
+
+Exit criteria: ADB works independently of Frida and device disconnects are safe.
+
+## Phase 15: Frida and IL2CPP
+
+- Choose version-isolated native binding or sidecar architecture.
+- Environment/version/root/server probes.
+- Official HTTPS download, architecture/version/checksum validation and XZ unpack.
+- Push/chmod/start/stop with risk acknowledgement.
+- USB/serial/remote, attach/spawn and advanced argv/env/cwd/stdio/realm options.
+- GumJS editor/logs, import/export, RPC, VA/RVA dumps and Memory Session creation.
+- IL2CPP bridge/agents, cleanup and reconnect.
+
+Exit criteria: unavailable or incompatible Frida does not affect other features;
+remote input is bounded and safely quoted; sessions clean up deterministically.
+
+## Phase 16: Advanced Performance and New Capabilities
+
+Add only with benchmark justification:
+
+- Indexed Piece Tree/B-tree and block/spool-backed history.
+- Split Hex/Disassembly views, pointer follow/chains and cross-session search.
+- Entropy/string/difference maps, rule scanning and reports.
+- PE imports/exports/relocations/resources; ELF and Mach-O.
+- Minidump/crash-dump sessions and module snapshot timelines.
+- Richer cross-session analysis maps and crash-dump timelines building on the
+  implemented bounded workspace autosave and recovery foundation.
+
+## Parity Ledger
+
+Update this table whenever a feature changes.
+
+| Domain | Status | Next gap |
+|---|---|---|
+| File editor/model | Complete/improved | Immutable snapshots and benchmarks; concurrent positional FileSource reads complete |
+| Hex editor | Complete/improved | Virtualized 64-bit editing, keyboard/context navigation and offset/VA/RVA/physical/module addressing |
+| File lifecycle | Complete | Background save |
+| Search/replace | Complete/improved | Shared background jobs |
+| Bookmarks | Complete/improved | Workspace persistence and legacy JSON import/export |
+| Hash/byte tools | Complete | Manual ranges/background work |
+| Selection conversion | Complete | Integer and float16/32/64 conversion in both byte orders |
+| Compare | Complete | Background setup/virtual results |
+| ORF/numeric | Complete/improved | Shared jobs/snapshots |
+| Disassembly | Complete/improved | Background job, stale-result rejection, virtualized results, auto-refresh/export/navigation |
+| PE analysis | Complete/improved | Imports/exports/resources |
+| Built-in structures | Complete/improved | Fixed-length scalar/Hex/ASCII editing, Hex range highlight and hover paths complete |
+| External templates | Improved, still incomplete | Registry, auto-match, safe static legacy migration, fixed-length writes, ordered conditions, byte and unsigned-scalar assertions, sequential fields and byte alignment, shared packed record/union/array types, aliases/integer enums/flags, named reusable struct/sequence layouts with bounded acyclic expansion, asynchronous draft preview/navigation without applying, field-path breakpoints with Into/Over/Out/Pause/Continue/Stop and bounded pure watches, length-prefixed and bounded NUL-terminated strings, bounded sentinel/count/bitmask repeats, strict switches, and checked multi-source expressions for lengths/counts/selectors/offsets/conditions; richer control flow, unrestricted functions and 010 Editor `.bt` compatibility remain open |
+| Settings/i18n/theme | Complete/improved | Atomic settings, Win11-style themes, scale/density and runtime bilingual shell |
+| Dock workspace | Complete/improved | Persistent Binary/Memory/Compare layouts and bounded recovery |
+| Process memory | Complete/improved | Sparse LIVE sessions, maps, snapshots and verified/audited controlled writes |
+| Memory map/snapshots | Complete/improved | Virtualized regions, refresh and address-preserving captures |
+| Raw disk | Complete/improved | Read-only default slices plus sector-aligned verified/audited controlled writes |
+| Windows integration | Complete/improved | File association, UAC restart, privilege and icon resource workflows |
+| User scripting | Improved, still incomplete | Bounded DSL with conditions, repeats and budgeted `break`/`continue`, reusable typed-value functions/parameters/isolated locals/returns and bounded recursion, signed/float/text/bytes locals, statically linked declaration-only script libraries with aliased lexical namespaces and file-aware diagnostics/debugging, owned arrays/records with checked access, immutable updates and paged observation views, shared packed record/union/array types, aliases/integer enums/flags and qualified constants, checked pure value expressions/conversions, shared retained-scope budgets, typed overlay writes and range-bound published results, programmable nested scalar/byte/text field declarations with shared node/retained-data budgets and group unwinding, version-bound preview/apply, Into/Over/Out/breakpoint/pause/continue/stop with frame-local watches and selectable call stacks, shared binding/suspension transport with JSON template debugging, immutable planning and atomic one-Undo commit; richer programmable layouts, `.bt` compatibility and desktop-connected MCP sessions remain open |
+| Android/ADB | Complete/improved | Discovery, shell/logcat/pull-open and isolated cancellable jobs |
+| Frida/IL2CPP | Complete/improved safe core | Attach/spawn, audited local server, built-in bounded agents and snapshot dumps |
+
+## Universal Definition of Done
+
+Parser expressions now include read-free `tell()`, `remaining()`, `eof()` and
+`view_end()` inputs. Ordinary scripts and JSON executable record windows reuse
+the same statement-boundary snapshot, checked arithmetic and pure expression
+evaluator. Position observations do not expose session labels/regions or grant
+byte IO; pure carry reducers remain position-free. Whole-view EOF and a reserved
+layout window's exclusive end are distinct. This advances the general parser,
+debugger and integration foundation without expanding BT compatibility.
+
+General scripts now also support full-expression `if`, predicate `while` and
+`assert_value`, sharing typed numeric truth and bounded execution with JSON
+record layouts. Repeated predicate tests remain debugger-visible and budgeted.
+Failures retain original main/library locations through structured diagnostics,
+bounded desktop context/navigation and optional host/MCP fault data. These are
+general DSL capabilities, not further BT syntax expansion or a declaration of
+full five-part completion.
+
+Uniform, outer-observation-driven template records now have schema-v1
+`record_array` declarations, reusing the standalone metadata-only stride proof
+and direct page reader. Ordinary `.bt` imports and desktop installed/draft trees
+use them without sequentially expanding the outer rows. Page-owned descendant
+descriptors, edit/revision fences and private reader budgets are shared with
+the read-only host/MCP boundary. This does not implement item-dependent fixed
+stride inference, unrestricted `.bt` control flow or general callbacks;
+the full five-part enhancement goal remains unfinished.
+
+The latest programmable-layout increment adds shared composite `field` trees
+and expression-counted `field_array` observations, with exact packed/overlapping
+ranges and owned locals. Read-only observations use existing cumulative limits;
+they are not variable-size named types, lazy large arrays or `.bt` compatibility.
+External synthetic script/JSON fixtures remain opt-in, not host format branches.
+Parameterized `layout` / `field_layout` now also supports executable variable-size
+records and array groups with independent item extents. Functions/layouts share
+call/definition/retained-value budgets; parameters/computed locals are not returned
+as fields. `union_layout` calls named views at the same origin and advances
+by their maximum actual extent, in scripts and indexed JSON layout arrays.
+This does not implement `.bt`.
+
+Fixed-layout arrays now additionally have a host-owned metadata-only
+`PackedArrayView` and a bound structured page request. A u64 total count does not
+materialize its elements: only explicitly requested pages are read/decoded, under
+128-item/256-node/64-KiB page limits and the existing value depth/storage budget.
+Installed JSON `paged_array` fields now connect this API to background desktop
+tree pages, bounded caches, integer-exact page navigation and ordinary scalar
+edits. Draft Preview and completed debug results share this paging controller
+with separate identities and a read-only tree, without installing the draft.
+Independent variable-size layouts now also have a core host-owned checkpoint
+index with bounded resumable scans and read-only page observations. Top-level
+JSON `layout_array` fields now reuse this index in installed/draft desktop trees,
+with bounded background batches, private handles and progress/Pause/Resume.
+An opt-in value-only reducer carries bounded typed state between records;
+checkpoints retain offset/state pairs and replay them after eviction.
+Nested arrays can reserve a known storage span, including a length resolved
+from a checked prefix; later fields parse without eager record reads.
+Nested declarations without a reserved span defer dependent fields until the
+bound index verifies the actual end. Installed and draft trees replay bounded
+metadata in background without decoding those records twice. Explicit storage
+and stride boundaries still fence reads. Script-local `packed_view` and
+`layout_view` use exact on-demand access and can publish record ranges without
+turning the view into a serializable value. Both use cumulative script limits;
+ordinary owned-value limits are unchanged.
+
+Explicit `.bt` import converts a documented declaration subset to ordinary
+JSON drafts, specializing packed types per instance byte order and mapping
+supported arrays to `paged_array`. Tagged and typedef integer enums use the
+shared named-type catalog. Bounded `if` and `switch` declarations reuse one
+previously parsed integer, accept earlier enum constants, and advance by the chosen arm's
+actual extent. Literal labels and comments survive on packed members and
+in pages; pure read/comment formatters translate to bounded record text.
+Other callbacks and layout-changing attributes are rejected. Single variable-length
+structure instances reuse JSON sequences with member-scoped counts.
+Bounded single-declaration EOF loops and explicit unoptimized variable
+arrays use consecutive records with no guessed stride.
+Default padded unsigned bitfields share a packed type representation with
+JSON templates, array pages and typed scripts.
+Checked array-size arithmetic over `FileSize()` and fixed-type `sizeof`
+reuses a read-free JSON document-length value source. Pure display
+conditionals lower to ordered text choices over decoded integer members.
+Array counts and branch selectors can reuse nested record members and
+packed bit slices at their actual parsed locations. Struct bodies can
+contain branches and capture previously mapped enclosing declarations;
+conditional records use the selected arm's actual extent, not a guessed
+stride.
+Bounded numeric record text and pure script `number_text` share one
+renderer for exact integers, hexadecimal, width/zero padding and fixed
+float precision. Unsupported formats and non-finite numeric formatting
+fail explicitly; they do not change layout or grant write authority.
+Data-only `presented` named types carry record summaries and computed
+comments through nested layouts and fixed-stride pages. Page text uses
+decoded values without extra source IO; page-scoped display warnings
+are replaced with the page rather than accumulating.
+Return-only `switch` and `if` display callbacks lower to ordered numeric
+text predicates, including grouped labels and explicit unavailable
+return paths. Pure scalar-parameter read/comment callbacks now use an explicit
+scalar presentation recipe and separate `display_value` from the original
+editable value. Integer display arithmetic shares checked expression semantics;
+array callbacks, floating display arithmetic and custom write callbacks remain open.
+Text recipes can traverse exact-ID member paths and terminal unsigned bit
+slices. The importer shares member resolution with layout operands;
+normal and paged text reuse typed values, preserving raw edit metadata
+and source-version fences.
+The 12-source upstream corpus now converts PCX, GLB, QOI and TGA unchanged;
+struct-specific exits, complex switch breaks, richer local values, general callbacks and full compatibility
+remain open.
+Unsupported code produces source
+locations and is never executed. This is not a complete `.bt` interpreter.
+
+For integrations, a read-only host binds one immutable view and owns
+template analysis IDs, array indices and verified extents. The standalone
+JSON Lines and MCP stdio examples share this boundary and stable error codes.
+The local MCP process exposes source description, template parsing, array
+paging and read-only scripting, without desktop state or a network listener.
+Only the operator selects the source at startup.
+
+Ordered pre-test JSON `loop` execution now backs imported `while` and `for`,
+including nested/empty/computation-only bodies, separately scoped steps,
+post-loop initializer visibility and read-free `FEof()` conditions. Runtime
+iteration, node/read/result and cancellation bounds remain explicit. These
+loops now support scoped break/continue and post-test do-while execution.
+Shared bounded expression compilation additionally supports short-circuit
+`&&`/`||`, `?:` and compound numeric `if` predicates. Only selected expression
+inputs are resolved; old non-lazy sources retain their eager contract. Typed
+scripts preserve the selected value's type. Richer `.bt` local values,
+struct-specific exits, complex switch breaks, arbitrary callbacks and full
+compatibility remain open, as does live desktop MCP registration.
+
+FreeOrBit is complete only when:
+
+- Every Python feature is `Complete` or replaced by a documented safer/stronger
+  workflow.
+- File, process, disk, dump, ADB and Frida data use a coherent Session model.
+- The UI provides persistent enterprise workspace layouts, settings, tasks and
+  diagnostics.
+- Large operations remain responsive and cancellable.
+- Process/disk writes are disabled by default, verified and audited.
+- Parsers, templates, scripts and plugins have explicit resource boundaries.
+- Workspace tests, strict Clippy, release/dist builds and GUI smoke tests pass.

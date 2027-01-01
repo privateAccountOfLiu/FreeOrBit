@@ -1,0 +1,25 @@
+# Synthetic input: AA 01 02 03 04 12 34. All payload views overlap.
+record_type Pair
+member left u16le
+member right u16be
+endrecord
+union_type Payload
+member pair Pair
+member bits u32le
+member byte u8
+endunion
+record_type Packet
+member tag u8
+member payload Payload
+member tail u16be
+endrecord
+function summarize packet
+return {byte:$packet.payload.byte,bits:$packet.payload.bits,tail:$packet.tail}
+endfunction
+let packet read_typed Packet
+let payload_offset offsetof("Packet","payload")
+call summary summarize $packet
+publish_value packet $packet
+publish_value summary $summary
+# Optional overlay edit; writes one member and preserves its three tail bytes:
+# write_union Payload byte $payload_offset 8 + 1

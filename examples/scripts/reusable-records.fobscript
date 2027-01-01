@@ -1,0 +1,16 @@
+# Generic counted-record parser; fixture bytes: 02 64 00 C8 00
+# External opt-in script, not a built-in file-format handler.
+function read_record address
+    seek $address
+    let code read_u16le
+    publish_scalar code $address u16le
+    return $code
+endfunction
+
+let total 0
+let count read_u8
+repeat $count index
+    call code read_record 1+$index*2
+    let total $total+$code
+endrepeat
+publish total $total

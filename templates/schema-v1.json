@@ -1,0 +1,1143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freeorbit.local/schemas/structure-template-v1.json",
+  "title": "FreeOrBit Structure Template v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "fields"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "matchers": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "extension"],
+            "properties": {
+              "type": { "const": "extension" },
+              "extension": { "type": "string", "minLength": 1 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "offset", "hex"],
+            "properties": {
+              "type": { "const": "magic" },
+              "offset": { "type": "integer", "minimum": 0 },
+              "hex": { "type": "string", "pattern": "^(?:[0-9A-Fa-f]{2})+$" }
+            }
+          }
+        ]
+      }
+    },
+    "definitions": {
+      "type": "object",
+      "maxProperties": 256,
+      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#/$defs/field" }
+      }
+    },
+    "types": {
+      "type": "object",
+      "maxProperties": 128,
+      "propertyNames": { "$ref": "#/$defs/typeName" },
+      "additionalProperties": { "$ref": "#/$defs/namedType" }
+    },
+    "fields": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/field" }
+    }
+  },
+  "$defs": {
+    "scriptValue": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": { "type": { "const": "unsigned" }, "value": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 } } },
+        { "type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": { "type": { "const": "signed" }, "value": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807 } } },
+        { "type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": { "type": { "enum": ["text", "float"] }, "value": { "type": "string", "maxLength": 65536 } } },
+        { "type": "object", "additionalProperties": false, "required": ["type", "value"], "properties": { "type": { "const": "bytes" }, "value": { "type": "array", "maxItems": 65536, "items": { "type": "integer", "minimum": 0, "maximum": 255 } } } },
+        { "type": "object", "additionalProperties": false, "required": ["type", "values"], "properties": { "type": { "const": "array" }, "values": { "type": "array", "items": { "$ref": "#/$defs/scriptValue" } } } },
+        { "type": "object", "additionalProperties": false, "required": ["type", "fields"], "properties": { "type": { "const": "record" }, "fields": { "type": "object", "additionalProperties": { "$ref": "#/$defs/scriptValue" } } } }
+      ]
+    },
+    "layoutProgram": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "layout"],
+      "properties": {
+        "source": { "type": "string", "maxLength": 65536 },
+        "modules": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 65536 } },
+        "layout": { "type": "string", "minLength": 1, "maxLength": 2304 },
+        "arguments": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/scriptValue" } },
+        "index_argument": { "type": "boolean" },
+        "carry": {
+          "type": "object", "additionalProperties": false,
+          "required": ["initial", "reducer"],
+          "properties": {
+            "initial": { "$ref": "#/$defs/scriptValue" },
+            "reducer": { "type": "string", "minLength": 1, "maxLength": 2304 }
+          }
+        }
+      }
+    },
+    "typeName": {
+      "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}(?:::[A-Za-z_][A-Za-z0-9_]{0,127}){0,16}$", "maxLength": 2304
+    },
+    "identifier": {
+      "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$", "maxLength": 128
+    },
+    "bitSlices": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "lsb", "width"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "lsb": { "type": "integer", "minimum": 0, "maximum": 63 },
+          "width": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 4096 },
+          "enum": {
+            "type": "object",
+            "maxProperties": 256,
+            "propertyNames": { "pattern": "^[0-9]+$" },
+            "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 256 }
+          }
+        }
+      }
+    },
+    "namedType": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "target", "presentation"],
+          "properties": {
+            "kind": { "const": "presented" },
+            "target": { "$ref": "#/$defs/typeName" },
+            "presentation": { "$ref": "#/$defs/presentation" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "storage", "slices"],
+          "properties": {
+            "kind": { "const": "bitfield" },
+            "storage": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+            "slices": { "$ref": "#/$defs/bitSlices" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "target"],
+          "properties": {
+            "kind": { "const": "alias" }, "target": { "$ref": "#/$defs/typeName" }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "storage", "members"],
+          "properties": {
+            "kind": { "enum": ["enum", "flags"] }, "storage": { "$ref": "#/$defs/typeName" },
+            "members": {
+              "type": "object", "minProperties": 1, "maxProperties": 256,
+              "propertyNames": { "$ref": "#/$defs/identifier" },
+              "additionalProperties": {
+                "type": "string", "maxLength": 64,
+                "pattern": "^[+-]?(?:[0-9]+|0[xX][0-9A-Fa-f]+)$"
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "fields"],
+          "properties": {
+            "kind": { "enum": ["record", "union"] },
+            "fields": {
+              "type": "array", "maxItems": 256,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["name", "type"],
+                "properties": {
+                  "name": { "$ref": "#/$defs/identifier" },
+                  "type": { "$ref": "#/$defs/typeName" },
+                  "label": { "type": "string", "minLength": 1, "maxLength": 256 },
+                  "description": { "type": "string", "minLength": 1, "maxLength": 4096 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "element", "count"],
+          "properties": {
+            "kind": { "const": "array" },
+            "element": { "$ref": "#/$defs/typeName" },
+            "count": { "type": "integer", "minimum": 0, "maximum": 1024 }
+          }
+        }
+      ]
+    },
+  "statementSource": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "at",
+      "dtype"
+    ],
+    "properties": {
+      "at": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "field": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+      },
+      "members": {
+        "type": "array",
+        "maxItems": 16,
+        "items": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        }
+      },
+      "view_length": {
+        "type": "boolean"
+      },
+      "base": {
+        "enum": [
+          "parent",
+          "document"
+        ]
+      },
+      "dtype": {
+        "enum": [
+          "u8",
+          "i8",
+          "u16le",
+          "i16le",
+          "u16be",
+          "i16be",
+          "u32le",
+          "i32le",
+          "u32be",
+          "i32be",
+          "u64le",
+          "i64le",
+          "u64be",
+          "i64be"
+        ]
+      },
+      "expr": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "sources": {
+        "type": "object",
+        "maxProperties": 16,
+        "propertyNames": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/statementRead"
+        }
+      },
+      "scale": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "add": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "members"
+          ],
+          "properties": {
+            "members": {
+              "minItems": 1
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "field"
+          ]
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "field"
+          ]
+        },
+        "then": {
+          "properties": {
+            "at": {
+              "const": 0
+            },
+            "base": {
+              "const": "parent"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "view_length"
+          ],
+          "properties": {
+            "view_length": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "field"
+            ]
+          },
+          "properties": {
+            "at": {
+              "const": 0
+            },
+            "dtype": {
+              "const": "u64le"
+            },
+            "base": {
+              "const": "parent"
+            }
+          }
+        }
+      }
+    ]
+  },
+    "statementRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "dtype"
+      ],
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dtype": {
+          "enum": [
+            "u8",
+            "i8",
+            "u16le",
+            "i16le",
+            "u16be",
+            "i16be",
+            "u32le",
+            "i32le",
+            "u32be",
+            "i32be",
+            "u64le",
+            "i64le",
+            "u64be",
+            "i64be"
+          ]
+        },
+        "base": {
+          "enum": [
+            "parent",
+            "document"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "members": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+          }
+        },
+        "view_length": {
+          "type": "boolean"
+        },
+        "cursor": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "members"
+            ],
+            "properties": {
+              "members": {
+                "minItems": 1
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "field"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "at": {
+                "const": 0
+              },
+              "base": {
+                "const": "parent"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "view_length"
+            ],
+            "properties": {
+              "view_length": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            },
+            "properties": {
+              "at": {
+                "const": 0
+              },
+              "dtype": {
+                "const": "u64le"
+              },
+              "base": {
+                "const": "parent"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "cursor"
+            ],
+            "properties": {
+              "cursor": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "field"
+                  ]
+                },
+                {
+                  "required": [
+                    "view_length"
+                  ],
+                  "properties": {
+                    "view_length": {
+                      "const": true
+                    }
+                  }
+                }
+              ]
+            },
+            "properties": {
+              "at": {
+                "const": 0
+              },
+              "dtype": {
+                "const": "u64le"
+              },
+              "base": {
+                "const": "parent"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "unsignedSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "dtype"],
+      "properties": {
+        "at": { "type": "integer", "minimum": 0 },
+        "field": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$" },
+        "members": {
+          "type": "array", "maxItems": 16,
+          "items": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$" }
+        },
+        "view_length": { "type": "boolean" },
+        "base": { "enum": ["parent", "document"] },
+        "dtype": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+        "expr": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "sources": {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "additionalProperties": { "$ref": "#/$defs/scalarRead" }
+        },
+        "scale": { "type": "integer", "minimum": 1 },
+        "add": { "type": "integer", "minimum": 0 }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["members"], "properties": { "members": { "minItems": 1 } } },
+          "then": { "required": ["field"] }
+        },
+        {
+          "if": { "required": ["field"] },
+          "then": { "properties": { "at": { "const": 0 }, "base": { "const": "parent" } } }
+        },
+        {
+          "if": { "required": ["view_length"], "properties": { "view_length": { "const": true } } },
+          "then": {
+            "not": { "required": ["field"] },
+            "properties": { "at": { "const": 0 }, "dtype": { "const": "u64le" }, "base": { "const": "parent" } }
+          }
+        }
+      ]
+    },
+    "scalarRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "dtype"
+      ],
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dtype": {
+          "enum": [
+            "u8",
+            "i8",
+            "u16le",
+            "i16le",
+            "u16be",
+            "i16be",
+            "u32le",
+            "i32le",
+            "u32be",
+            "i32be",
+            "u64le",
+            "i64le",
+            "u64be",
+            "i64be"
+          ]
+        },
+        "base": {
+          "enum": [
+            "parent",
+            "document"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+        },
+        "members": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+          }
+        },
+        "view_length": {
+          "type": "boolean"
+        },
+        "cursor": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "members"
+            ],
+            "properties": {
+              "members": {
+                "minItems": 1
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "field"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "field"
+            ]
+          },
+          "then": {
+            "properties": {
+              "at": {
+                "const": 0
+              },
+              "base": {
+                "const": "parent"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "dtype": {
+                "enum": [
+                  "u8",
+                  "u16le",
+                  "u16be",
+                  "u32le",
+                  "u32be",
+                  "u64le",
+                  "u64be"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "view_length"
+            ],
+            "properties": {
+              "view_length": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "field"
+              ]
+            },
+            "properties": {
+              "at": {
+                "const": 0
+              },
+              "dtype": {
+                "const": "u64le"
+              },
+              "base": {
+                "const": "parent"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "cursor"
+            ],
+            "properties": {
+              "cursor": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "field"
+                  ]
+                },
+                {
+                  "required": [
+                    "view_length"
+                  ],
+                  "properties": {
+                    "view_length": {
+                      "const": true
+                    }
+                  }
+                }
+              ]
+            },
+            "properties": {
+              "at": {
+                "const": 0
+              },
+              "dtype": {
+                "const": "u64le"
+              },
+              "base": {
+                "const": "parent"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "textMemberIds": {
+      "type": "array", "maxItems": 16,
+      "items": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$" }
+    },
+    "presentation": {
+      "type": "object", "additionalProperties": false,
+      "anyOf": [{ "required": ["value"] }, { "required": ["comment"] }],
+      "properties": {
+        "scalar": { "type": "boolean" },
+        "value": { "$ref": "#/$defs/textParts" },
+        "comment": { "$ref": "#/$defs/textParts" }
+      }
+    },
+    "textParts": {
+      "type": "array", "minItems": 1, "maxItems": 32,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["kind", "field", "options"],
+            "properties": {
+              "kind": { "const": "number" },
+              "expr": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+              "members": { "$ref": "#/$defs/textMemberIds" },
+              "options": {
+                "type": "object", "additionalProperties": false,
+                "required": ["format"],
+                "properties": {
+                  "format": { "enum": ["signed_decimal", "unsigned_decimal", "hex_lower", "hex_upper", "fixed_float"] },
+                  "width": { "type": "integer", "minimum": 0, "maximum": 64 },
+                  "precision": { "type": ["integer", "null"], "minimum": 0, "maximum": 16 },
+                  "zero_pad": { "type": "boolean" },
+                  "integer_bits": { "enum": [32, 64] }
+                },
+                "if": { "properties": { "format": { "const": "fixed_float" } } },
+                "then": { "properties": { "integer_bits": { "const": 64 } } },
+                "else": { "properties": { "precision": { "type": "null" } } }
+              }
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["kind", "cases"],
+            "properties": {
+              "kind": { "const": "choice" },
+              "cases": {
+                "type": "array", "minItems": 1, "maxItems": 16,
+                "items": {
+                  "type": "object", "additionalProperties": false,
+                  "required": ["field", "equals", "text"],
+                  "properties": {
+                    "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+                    "members": { "$ref": "#/$defs/textMemberIds" },
+                    "equals": { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807 },
+                    "op": { "enum": ["eq", "ne", "lt", "le", "gt", "ge"] },
+                    "text": { "type": "string", "maxLength": 1024 }
+                  }
+                }
+              },
+              "fallback": { "type": ["string", "null"], "maxLength": 1024 }
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["kind", "text"],
+            "properties": { "kind": { "const": "literal" }, "text": { "type": "string", "maxLength": 1024 } }
+          },
+          {
+            "type": "object", "additionalProperties": false,
+            "required": ["kind", "field"],
+            "properties": {
+              "kind": { "enum": ["signed_decimal", "unsigned_decimal", "ascii"] },
+              "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+              "members": { "$ref": "#/$defs/textMemberIds" }
+            }
+          }
+        ]
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "at", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "at": { "type": "integer", "minimum": 0 },
+        "at_from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "dtype"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 0 },
+            "dtype": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+            "expr": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "sources": {
+              "type": "object",
+              "maxProperties": 16,
+              "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+              "additionalProperties": { "$ref": "#/$defs/scalarRead" }
+            },
+            "base": { "enum": ["parent", "document"] },
+            "scale": { "type": "integer", "minimum": 1 },
+            "add": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "presentation": { "$ref": "#/$defs/presentation" },
+        "enum": {
+          "type": "object",
+          "maxProperties": 256,
+          "propertyNames": { "pattern": "^-?[0-9]+$" },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 512 }
+        },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "dtype", "equals"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 0 },
+            "dtype": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+            "expr": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "sources": {
+              "type": "object",
+              "maxProperties": 16,
+              "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+              "additionalProperties": { "$ref": "#/$defs/scalarRead" }
+            },
+            "equals": { "type": "integer", "minimum": 0 },
+            "op": { "enum": ["eq", "ne", "lt", "le", "gt", "ge"] },
+            "mask": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "kind": {
+          "oneOf": [
+            {
+              "type":"object","additionalProperties":false,"required":["type","dtype","value"],
+              "properties":{"type":{"const":"local"},"dtype":{"enum":["u8","i8","u16le","u16be","i16le","i16be","u32le","u32be","i32le","i32be","u64le","u64be","i64le","i64be"]},"value":{"$ref":"#/$defs/statementSource"}}
+            },
+            {
+              "type":"object","additionalProperties":false,"required":["type","value"],
+              "properties":{"type":{"const":"seek"},"value":{"$ref":"#/$defs/statementSource"},"relative":{"type":"boolean"}}
+            },
+            {
+              "type":"object","additionalProperties":false,"required":["type","target","value"],
+              "properties":{"type":{"const":"assign"},"target":{"type":"string","minLength":1,"maxLength":128,"pattern":"^[A-Za-z_][A-Za-z0-9_.-]*$"},"value":{"$ref":"#/$defs/statementSource"}}
+            },
+            {
+              "type":"object","additionalProperties":false,"required":["type","condition","max_iterations","item"],
+              "properties":{
+                "type":{"const":"loop"},"condition":{"$ref":"#/$defs/statementSource"},
+                "max_iterations":{"type":"integer","minimum":1,"maximum":10000},
+                "item":{"$ref":"#/$defs/field"},"step":{"$ref":"#/$defs/field"},"post_test":{"type":"boolean"}
+              }
+            },
+            {
+              "type":"object","additionalProperties":false,"required":["type"],
+              "properties":{"type":{"enum":["break","continue"]}}
+            },
+            {
+              "type":"object","additionalProperties":false,"required":["type","condition","then"],
+              "properties":{"type":{"const":"if"},"condition":{"$ref":"#/$defs/statementSource"},"then":{"$ref":"#/$defs/field"},"otherwise":{"$ref":"#/$defs/field"}}
+            },
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["type", "item", "count"],
+              "properties": {
+                "type": { "const": "record_array" },
+                "item": { "$ref": "#/$defs/field" },
+                "count": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+                "count_from": { "$ref": "#/$defs/unsignedSource" }
+              }
+            },
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["type", "program", "count"],
+              "dependentRequired": { "span_from": ["span"] },
+              "properties": {
+                "type": { "const": "layout_array" },
+                "program": { "$ref": "#/$defs/layoutProgram" },
+                "count": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+                "count_from": { "$ref": "#/$defs/unsignedSource" },
+                "span": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+                "span_from": { "$ref": "#/$defs/unsignedSource" }
+              }
+            },
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["type", "element", "count"],
+              "properties": {
+                "type": { "const": "paged_array" },
+                "element": { "$ref": "#/$defs/typeName" },
+                "count": { "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
+                "count_from": { "anyOf": [{ "$ref": "#/$defs/unsignedSource" }, { "type": "null" }] }
+              }
+            },
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["type", "name"],
+              "properties": {
+                "type": { "enum": ["named_scalar", "named"] }, "name": { "$ref": "#/$defs/typeName" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "dtype"],
+              "properties": {
+                "type": { "const": "scalar" },
+                "dtype": {
+                  "enum": ["u8", "i8", "u16le", "u16be", "i16le", "i16be", "u32le", "u32be", "i32le", "i32be", "u64le", "u64be", "i64le", "i64be", "f32le", "f32be", "f64le", "f64be"]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "hex"],
+              "properties": {
+                "type": { "const": "assert_bytes" },
+                "hex": { "type": "string", "pattern": "^(?:[0-9A-Fa-f]{2})+$" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "dtype", "equals"],
+              "properties": {
+                "type": { "const": "assert_scalar" },
+                "dtype": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+                "equals": { "type": "integer", "minimum": 0 },
+                "op": { "enum": ["eq", "ne", "lt", "le", "gt", "ge"] },
+                "mask": { "type": "integer", "minimum": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "dtype", "slices"],
+              "properties": {
+                "type": { "const": "bitfield" },
+                "dtype": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+                "slices": { "$ref": "#/$defs/bitSlices" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "length", "display"],
+              "properties": {
+                "type": { "const": "bytes" },
+                "length": { "type": "integer", "minimum": 1 },
+                "display": { "enum": ["hex", "ascii", "utf8", "utf16le"] },
+                "length_from": { "$ref": "#/$defs/unsignedSource" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "max_bytes"],
+              "properties": {
+                "type": { "const": "dotnet_string" },
+                "max_bytes": { "type": "integer", "minimum": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "max_bytes", "display"],
+              "properties": {
+                "type": { "const": "cstring" },
+                "max_bytes": { "type": "integer", "minimum": 0 },
+                "display": { "enum": ["ascii", "utf8", "utf16le"] }
+              },
+              "allOf": [
+                {
+                  "if": { "properties": { "display": { "const": "utf16le" } } },
+                  "then": { "properties": { "max_bytes": { "multipleOf": 2 } } }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "boundary"],
+              "properties": {
+                "type": { "const": "align" },
+                "boundary": { "enum": [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096] }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "fields"],
+              "properties": {
+                "type": { "const": "struct" },
+                "size": { "type": "integer", "minimum": 1 },
+                "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "fields"],
+              "properties": {
+                "type": { "const": "sequence" },
+                "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "definition"],
+              "properties": {
+                "type": { "const": "use" },
+                "definition": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$", "maxLength": 128 },
+                "layout": { "enum": ["struct", "sequence"] },
+                "size": { "type": "integer", "minimum": 1 }
+              },
+              "allOf": [
+                {
+                  "if": { "properties": { "layout": { "const": "sequence" } }, "required": ["layout"] },
+                  "then": { "not": { "required": ["size"] } }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "selector", "cases"],
+              "properties": {
+                "type": { "const": "switch" },
+                "selector": { "$ref": "#/$defs/unsignedSource" },
+                "cases": {
+                  "type": "array",
+                  "maxItems": 256,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["value", "fields"],
+                    "properties": {
+                      "value": { "type": "integer", "minimum": 0 },
+                      "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+                    }
+                  }
+                },
+                "default": { "type": "array", "items": { "$ref": "#/$defs/field" } },
+                "strict": { "type": "boolean" },
+                "size": { "type": ["integer", "null"], "minimum": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "count", "item"],
+              "properties": {
+                "type": { "const": "repeat" },
+                "count": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                "stride": { "type": "integer", "minimum": 1 },
+                "count_from": { "$ref": "#/$defs/unsignedSource" },
+                "item": { "$ref": "#/$defs/field" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "max_count", "sentinel_hex", "item"],
+              "properties": {
+                "type": { "const": "repeat_until" },
+                "max_count": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                "sentinel_hex": { "type": "string", "pattern": "^(?:[0-9A-Fa-f]{2}){1,8}$" },
+                "item": { "$ref": "#/$defs/field" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "max_count", "count_dtype", "item"],
+              "properties": {
+                "type": { "const": "counted_repeat" },
+                "max_count": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                "count_dtype": { "enum": ["u8", "i8", "u16le", "u16be", "i16le", "i16be", "u32le", "u32be", "i32le", "i32be", "u64le", "u64be", "i64le", "i64be"] },
+                "item": { "$ref": "#/$defs/field" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "max_count", "item"],
+              "not": { "required": ["count", "count_from"] },
+              "properties": {
+                "type": { "const": "repeat_records" },
+                "max_count": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                "count": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "count_from": { "$ref": "#/$defs/unsignedSource" },
+                "item": { "$ref": "#/$defs/field" }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "mask_dtype", "mask", "item"],
+              "properties": {
+                "type": { "const": "bitmask_repeat" },
+                "mask_dtype": { "enum": ["u8", "u16le", "u16be", "u32le", "u32be", "u64le", "u64be"] },
+                "mask": { "type": "integer", "minimum": 1 },
+                "item": { "$ref": "#/$defs/field" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

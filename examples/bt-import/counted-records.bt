@@ -1,0 +1,9 @@
+// Disable 010 Editor's fixed-stride optimization for variable records.
+typedef struct {
+    uchar length;
+    uchar bytes[length];
+} Record <optimize=false>;
+
+uchar count;
+Record packets[count];
+uchar trailer;

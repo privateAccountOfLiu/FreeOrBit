@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>FreeOrBit</title>
+  <!-- Binary track, centered at (55,66). All strokes are a single ink. -->
+  <g transform="translate(55 66)" fill="none" stroke="#000" stroke-linejoin="round">
+    <path d="M48.97 1.71 A49 49 0 1 1 28.11 -40.14 M17.78 -25.39 A31 31 0 1 0 30.98 1.08 L48.97 1.71" stroke-width="3.8" stroke-linecap="round"/>
+    <g stroke-width="2.2" stroke-linecap="round">
+      <defs>
+        <path id="one" d="M-2.3 -42.1 L0 -44.5 V-35.5 M-2.6 -35.5 H2.6"/>
+        <rect id="zero" x="-3.1" y="-44.5" width="6.2" height="9" rx="3.1"/>
+      </defs>
+      <use href="#one" transform="rotate(21)"/>
+      <use href="#zero" transform="rotate(-4)"/>
+      <use href="#one" transform="rotate(-29)"/>
+      <use href="#zero" transform="rotate(-54)"/>
+      <use href="#one" transform="rotate(-79)"/>
+      <use href="#zero" transform="rotate(-104)"/>
+      <use href="#one" transform="rotate(-129)"/>
+      <use href="#zero" transform="rotate(-154)"/>
+      <use href="#one" transform="rotate(-179)"/>
+      <use href="#one" transform="rotate(-204)"/>
+      <use href="#one" transform="rotate(-229)"/>
+      <use href="#one" transform="rotate(-254)"/>
+    </g>
+    <path transform="rotate(-32)" d="M31 -5 H57 V-13 L79 0 57 13 V5 H31 Z"
+          fill="#000" stroke-width="1.5"/>
+  </g>
+</svg>

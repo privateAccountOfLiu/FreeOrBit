@@ -1,0 +1,31 @@
+[package]
+name = "freeorbit-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+adler2.workspace = true
+capstone.workspace = true
+crc32fast.workspace = true
+md-5.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+freeorbit-windows = { path = "../freeorbit-windows" }
+
+[dev-dependencies]
+tempfile = "3.20"
+
+[[example]]
+name = "performance_baseline"
+path = "examples/performance_baseline.rs"
+
+[[example]]
+name = "migrate_python_template"
+path = "examples/migrate_python_template.rs"

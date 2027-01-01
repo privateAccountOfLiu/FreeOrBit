@@ -1,0 +1,18 @@
+typedef struct {
+    uchar code;
+    short delta;
+    uint64 maximum;
+    float ratio;
+    double measure;
+    char caption[80];
+} Sample <read=Describe>;
+
+string Describe(Sample &s) {
+    string result;
+    SPrintf(result, "%02X/%05d/%Lu/%6.2f/%.3lf/%s",
+        s.code, s.delta, s.maximum, s.ratio, s.measure, s.caption);
+    return result;
+}
+
+BigEndian();
+Sample sample;

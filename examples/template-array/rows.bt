@@ -1,0 +1,18 @@
+// Uniform outer records; inner pixels stay paged. No format-specific engine.
+typedef struct { uint64 count; ushort columns; uchar mode; } Header;
+typedef struct { uchar tag; ushort value; } Pixel <read=PixelText>;
+string PixelText(Pixel &p) {
+    string s;
+    SPrintf(s, "%02X:%04X", p.tag, p.value);
+    return s;
+}
+LittleEndian();
+Header header;
+struct Row {
+    uchar marker;
+    if (header.mode)
+        Pixel pixels[header.columns];
+    else
+        ushort words[header.columns];
+} rows[header.count+0] <optimize=true>;
+uchar trailer;

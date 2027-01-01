@@ -1,0 +1,14 @@
+// Synthetic packet with selectors after variable-length regions.
+uchar prefix_length;
+uchar prefix[prefix_length];
+
+enum <uchar> PacketKind { Primary = 50 };
+PacketKind kind;
+switch (kind) {
+    case Primary: uchar flag; break;
+    default: ushort legacy_flags;
+}
+
+uchar payload_length;
+uchar payload[payload_length];
+uchar trailer;

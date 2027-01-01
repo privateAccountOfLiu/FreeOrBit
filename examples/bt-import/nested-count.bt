@@ -1,0 +1,11 @@
+// Two instances of one reusable variable-length record.
+typedef struct {
+    uchar count;
+    uchar body[count] <name="Segment bytes">;
+} Segment;
+
+Segment prefix <name="Packet prefix">;
+uchar kind;
+uchar flag;
+Segment payload;
+uchar trailer;

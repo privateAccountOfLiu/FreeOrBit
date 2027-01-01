@@ -1,0 +1,15 @@
+// Generic bounded frame: the count byte drives a computed, mutable local.
+LittleEndian();
+uchar count;
+local uint width = 1;
+if (count == 2) {
+    width += 1;
+} else {
+    width = 1;
+}
+uchar payload[width];
+width = count;
+++width;
+width -= 2;
+FSkip(width);
+uchar trailer;

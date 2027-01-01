@@ -1,0 +1,20 @@
+// Synthetic example: outer header values determine every row's exact layout.
+typedef struct { ushort rows; ushort columns; ubyte kind; } Header;
+typedef struct { ubyte tag; ushort value; } Pixel <read=PixelText>;
+string PixelText(Pixel &p) {
+    string text;
+    SPrintf(text, "%02X:%04X", p.tag, p.value);
+    return text;
+}
+LittleEndian();
+SetBackColor(cLtGray);
+Header header;
+SetForeColor(0x123456);
+struct Row {
+    if (header.kind == 1)
+        ushort words[header.columns];
+    else
+        Pixel pixels[header.columns];
+} rows[header.rows] <optimize=true>;
+SetColor(cNone, cNone);
+ushort trailer;

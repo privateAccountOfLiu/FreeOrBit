@@ -1,0 +1,28 @@
+// A variable prefix moves a packed member record. References follow the
+// parsed values, not a guessed offset or the byte order of the use site.
+typedef struct {
+    ushort count;
+    short mode;
+    ubyte flags:2;
+    ubyte rest:6;
+} Core;
+
+typedef struct {
+    uchar prefix_size;
+    uchar prefix[prefix_size];
+    Core core;
+} Header;
+
+BigEndian();
+Header header;
+LittleEndian();
+uchar body[header.core.count];
+if (header.core.mode < 0)
+    ushort marker;
+else
+    uchar marker;
+switch (header.core.flags) {
+    case 2: ushort checksum; break;
+    default: uchar padding; break;
+}
+ushort trailer;

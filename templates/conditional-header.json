@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "example.conditional",
+  "name": "Conditional Header",
+  "fields": [
+    { "id": "flags", "name": "Flags", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+    {
+      "id": "optional_payload",
+      "name": "Optional payload",
+      "at": 1,
+      "when": { "at": 0, "dtype": "u8", "mask": 1, "equals": 1 },
+      "kind": { "type": "bytes", "length": 4, "display": "hex" }
+    }
+  ]
+}

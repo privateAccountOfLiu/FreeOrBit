@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "example.variable_payload",
+  "name": "Variable Payload",
+  "fields": [
+    {
+      "id": "header",
+      "name": "Header",
+      "at": 0,
+      "kind": {
+        "type": "struct",
+        "size": 4,
+        "fields": [
+          { "id": "payload_length", "name": "Payload length", "at": 0, "kind": { "type": "scalar", "dtype": "u16le" } },
+          { "id": "payload_offset", "name": "Payload offset", "at": 2, "kind": { "type": "scalar", "dtype": "u16le" } },
+          {
+            "id": "payload",
+            "name": "Payload",
+            "at": 0,
+            "at_from": { "at": 2, "dtype": "u16le", "base": "document" },
+            "kind": {
+              "type": "bytes",
+              "length": 16,
+              "length_from": { "at": 0, "dtype": "u16le" },
+              "display": "hex"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

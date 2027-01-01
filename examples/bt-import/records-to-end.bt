@@ -1,0 +1,16 @@
+// A small stream of length-prefixed records, each with a lazy payload.
+typedef struct {
+    uchar length;
+    uchar bytes[length] <name="Payload">;
+} Record <read=RecordLabel>;
+
+string RecordLabel(Record &record) {
+    local string text;
+    SPrintf(text, "payload %u", record.length);
+    return text;
+}
+
+uchar stream_id;
+while (!FEof()) {
+    Record packet;
+}

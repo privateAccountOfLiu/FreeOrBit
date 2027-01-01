@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "example.tagged_record",
+  "name": "Tagged Record",
+  "fields": [
+    {
+      "id": "record",
+      "name": "Tagged record",
+      "at": 0,
+      "description": "The first byte selects the four-byte payload layout.",
+      "kind": {
+        "type": "switch",
+        "selector": { "at": 0, "dtype": "u8" },
+        "size": 5,
+        "cases": [
+          {
+            "value": 1,
+            "fields": [
+              { "id": "tag", "name": "Tag", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+              { "id": "text", "name": "Text payload", "at": 1, "kind": { "type": "bytes", "length": 4, "display": "ascii" } }
+            ]
+          },
+          {
+            "value": 2,
+            "fields": [
+              { "id": "tag", "name": "Tag", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+              { "id": "number", "name": "Numeric payload", "at": 1, "kind": { "type": "scalar", "dtype": "u32be" } }
+            ]
+          }
+        ],
+        "default": [
+          { "id": "tag", "name": "Unknown tag", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } }
+        ]
+      }
+    }
+  ]
+}

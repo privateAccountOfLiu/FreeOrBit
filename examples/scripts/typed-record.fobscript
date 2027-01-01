@@ -1,0 +1,17 @@
+# Generic synthetic record, not an application-specific built-in format.
+# Fixture: FF CD CC CC 3D 03 E7 8C AB 00
+function describe label score
+return $label + ": " + text($score)
+endfunction
+struct record
+field score i8
+field ratio f32le
+field name_bytes u8
+field_utf8 label $name_bytes
+field_bytes flags 1
+endstruct
+call summary describe $label $score
+publish_value summary $summary
+publish_value adjusted ($ratio + 0.5)
+publish_value flags_hex hex($flags)
+message_value $summary

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "example.asserted_record",
+  "name": "Asserted record example",
+  "fields": [
+    {
+      "id": "record",
+      "name": "Record",
+      "at": 0,
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "signature",
+            "name": "Record signature",
+            "at": 0,
+            "kind": { "type": "assert_bytes", "hex": "ABCD" }
+          },
+          {
+            "id": "version",
+            "name": "Version",
+            "at": 0,
+            "kind": { "type": "scalar", "dtype": "u8" }
+          },
+          {
+            "id": "payload",
+            "name": "Payload",
+            "at": 0,
+            "kind": { "type": "bytes", "length": 4, "display": "hex" }
+          }
+        ]
+      }
+    }
+  ]
+}

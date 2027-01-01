@@ -1,0 +1,14 @@
+// Offset-driven inspection with private locals and a restored logical cursor.
+LittleEndian();
+uchar offset;
+local int64 saved = FTell();
+FSeek(offset);
+ushort remote;
+FSeek(saved);
+uchar count;
+local uint total = count + 1;
+uchar payload[total];
+local int64 afterPayload = FTell();
+FSeek(FileSize() - 1);
+uchar trailer;
+FSeek(afterPayload);

@@ -1,0 +1,10 @@
+{
+  "source": "layout Row width\n  field_utf8 payload $width\n  field next_ascii u8\nendlayout\n\nfunction Next state item index\n  return $item.next_ascii - 48\nendfunction\n",
+  "layout": "Row",
+  "offset": 0,
+  "count": 4,
+  "carry": {
+    "initial": { "type": "unsigned", "value": 1 },
+    "reducer": "Next"
+  }
+}

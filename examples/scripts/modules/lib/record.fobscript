@@ -1,0 +1,17 @@
+import "types.fobscript"
+
+function read_record
+struct header
+field state RecordState
+field count RecordCount
+endstruct
+return $state
+endfunction
+
+function describe_state state
+if_eq $state $RecordState.Error
+return "Error"
+else
+return "State " + text($state)
+endif
+endfunction

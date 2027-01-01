@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.mutable_locals",
+  "name": "mutable-locals",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "count",
+            "name": "count",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "width",
+            "name": "width",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "local",
+              "dtype": "u32le",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "1"
+              }
+            }
+          },
+          {
+            "id": "bt-if-0",
+            "name": "if count == 2",
+            "at": 0,
+            "description": "Binary Template branch at line 5",
+            "enum": {},
+            "kind": {
+              "type": "switch",
+              "selector": {
+                "at": 0,
+                "dtype": "u8",
+                "field": "count",
+                "expr": "$raw == 2"
+              },
+              "cases": [
+                {
+                  "value": 1,
+                  "fields": [
+                    {
+                      "id": "then",
+                      "name": "Then",
+                      "at": 0,
+                      "enum": {},
+                      "kind": {
+                        "type": "sequence",
+                        "fields": [
+                          {
+                            "id": "bt-assign-5",
+                            "name": "bt-assign-5",
+                            "at": 0,
+                            "enum": {},
+                            "kind": {
+                              "type": "assign",
+                              "target": "width",
+                              "value": {
+                                "at": 0,
+                                "dtype": "u64le",
+                                "view_length": true,
+                                "expr": "$v0 + (1)",
+                                "sources": {
+                                  "v0": {
+                                    "at": 0,
+                                    "dtype": "u32le",
+                                    "field": "width"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "default": [
+                {
+                  "id": "default",
+                  "name": "Else / default",
+                  "at": 0,
+                  "enum": {},
+                  "kind": {
+                    "type": "sequence",
+                    "fields": [
+                      {
+                        "id": "bt-assign-4",
+                        "name": "bt-assign-4",
+                        "at": 0,
+                        "enum": {},
+                        "kind": {
+                          "type": "assign",
+                          "target": "width",
+                          "value": {
+                            "at": 0,
+                            "dtype": "u64le",
+                            "view_length": true,
+                            "expr": "1"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ],
+              "strict": false,
+              "size": null
+            }
+          },
+          {
+            "id": "payload",
+            "name": "payload",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "paged_array",
+              "element": "u8",
+              "count": 4294967295,
+              "count_from": {
+                "at": 0,
+                "dtype": "u32le",
+                "field": "width"
+              }
+            }
+          },
+          {
+            "id": "bt-assign-7",
+            "name": "bt-assign-7",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "assign",
+              "target": "width",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u8",
+                    "field": "count"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "bt-assign-8",
+            "name": "bt-assign-8",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "assign",
+              "target": "width",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 + (1)",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "width"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "bt-assign-9",
+            "name": "bt-assign-9",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "assign",
+              "target": "width",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0 - (2)",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "width"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "bt-seek-10",
+            "name": "bt-seek-10",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "seek",
+              "value": {
+                "at": 0,
+                "dtype": "u64le",
+                "view_length": true,
+                "expr": "$v0",
+                "sources": {
+                  "v0": {
+                    "at": 0,
+                    "dtype": "u32le",
+                    "field": "width"
+                  }
+                }
+              },
+              "relative": true
+            }
+          },
+          {
+            "id": "trailer",
+            "name": "trailer",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

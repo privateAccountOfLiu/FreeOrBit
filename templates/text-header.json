@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "example.text_header",
+  "name": "Text Header",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "magic",
+      "name": "Magic",
+      "at": 0,
+      "kind": { "type": "bytes", "length": 4, "display": "ascii" }
+    },
+    {
+      "id": "utf8_title",
+      "name": "UTF-8 title",
+      "at": 4,
+      "kind": { "type": "bytes", "length": 6, "display": "utf8" }
+    },
+    {
+      "id": "utf16_note",
+      "name": "UTF-16LE note",
+      "at": 10,
+      "kind": { "type": "bytes", "length": 4, "display": "utf16le" }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+// External, synthetic scalar display recipes; raw values remain editable.
+LittleEndian();
+string Doubled(int value) {
+    string out;
+    SPrintf(out, "%d bytes", 2 * value);
+    return out;
+}
+string Guarded(uint value) {
+    string out;
+    SPrintf(out, "%u", value != 0 ? 100 / value : 0);
+    return out;
+}
+string State(ubyte value) {
+    switch(value) {
+        case 0: return "idle";
+        case 1: return "ready";
+        default: return "other";
+    }
+}
+string Ratio(float value) {
+    string out;
+    SPrintf(out, "%.2f", (value));
+    return out;
+}
+typedef int WordCount <read=Doubled>;
+WordCount length;
+uint divisor <read=Guarded>;
+ubyte state <read=State>;
+float ratio <read=Ratio>;
+WordCount rows[2];
+ubyte marker;

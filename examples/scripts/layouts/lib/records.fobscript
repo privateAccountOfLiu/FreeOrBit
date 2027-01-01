@@ -1,0 +1,21 @@
+# Programmable layout declarations only: imports never execute these bodies.
+layout Entry version
+field name_length u8
+field_utf8 name $name_length
+let scratch 99
+if_ge $version 2
+field has_code u8
+if_ne $has_code 0
+field code u16le
+endif
+endif
+endlayout
+
+layout Packet version
+field count u8
+array entries
+repeat $count index
+field_layout entry Entry $version
+endrepeat
+endarray
+endlayout

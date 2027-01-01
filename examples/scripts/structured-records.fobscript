@@ -1,0 +1,18 @@
+# Generic fixture: 02 64 00 03 4F 6E 65 C8 00 03 54 77 6F
+# Two records: u16le code, u8 UTF-8 byte count, name bytes.
+function read_record
+  struct record
+    field code u16le
+    field name_bytes u8
+    field_utf8 name $name_bytes
+  endstruct
+  return $code
+endfunction
+
+struct header
+  field count u8
+  repeat $count index
+    call code read_record
+  endrepeat
+endstruct
+publish count $count

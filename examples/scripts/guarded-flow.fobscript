@@ -1,0 +1,24 @@
+# Generic fixture: 02 01 41 02 42 43 EE.
+field count u8
+assert_value $count <= 32
+let index 0
+let payload_bytes 0
+array records
+while $index < $count
+struct record
+field size u8
+assert_value $size <= 16
+field_bytes payload $size
+endstruct
+let payload_bytes $payload_bytes + $size
+let index $index + 1
+endwhile
+endarray
+if $count > 0 && $payload_bytes > 0
+message records decoded
+else
+message no payload
+endif
+field marker u8
+assert_value $marker == 238
+publish_value payload_bytes $payload_bytes

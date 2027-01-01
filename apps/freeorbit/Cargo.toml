@@ -1,0 +1,28 @@
+[package]
+name = "freeorbit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+
+[dependencies]
+anyhow.workspace = true
+eframe.workspace = true
+egui.workspace = true
+egui_dock.workspace = true
+freeorbit-core = { path = "../../crates/freeorbit-core" }
+freeorbit-adb = { path = "../../crates/freeorbit-adb" }
+freeorbit-windows = { path = "../../crates/freeorbit-windows" }
+freeorbit-frida = { path = "../../crates/freeorbit-frida" }
+half.workspace = true
+image.workspace = true
+resvg = { version = "0.47", default-features = false }
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3.20"
+
+[dev-dependencies]
+image = { workspace = true, features = ["ico"] }

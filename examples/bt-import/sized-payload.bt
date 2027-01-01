@@ -1,0 +1,19 @@
+// Independent fixture: derive an opaque payload extent from the document.
+typedef struct {
+    ushort tag;
+    char mode;
+} Prefix <read=Describe>;
+
+typedef ushort Suffix;
+
+string Describe(Prefix &p) {
+    string result;
+    SPrintf(result, "%u: %s", p.tag,
+        p.mode == -1 ? "unset" : (p.tag == 4660 ? "recognized" : "other"));
+    return result;
+}
+
+BigEndian();
+Prefix prefix;
+uchar payload[FileSize() - (sizeof(Prefix) + sizeof(Suffix))];
+Suffix suffix;

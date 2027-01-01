@@ -1,0 +1,6 @@
+# Synthetic fixture: FF FF 00 03. Open this script to load its libraries.
+import "lib/record.fobscript"
+call state read_record
+call label describe_state $state
+publish_value status_label $label
+message_value $label

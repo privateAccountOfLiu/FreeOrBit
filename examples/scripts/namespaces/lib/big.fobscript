@@ -1,0 +1,14 @@
+import "common.fobscript" as Shared
+record_type Header
+member code Shared::WordBE
+member access Shared::Access
+endrecord
+
+function read_record
+let header read_typed_at Header 0
+struct big_header
+field code Shared::WordBE
+field access Shared::Access
+endstruct
+return $header
+endfunction

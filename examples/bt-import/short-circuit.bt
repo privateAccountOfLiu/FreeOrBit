@@ -1,0 +1,11 @@
+// Generic guarded arithmetic: divisor zero never evaluates division.
+LittleEndian();
+uchar divisor;
+if (divisor != 0 && 100 / divisor > 2) {
+    uchar accepted;
+} else {
+    uchar fallback;
+}
+local uint width = divisor != 0 ? 10 / divisor : 2;
+uchar payload[width];
+uchar marker;

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "example.expression_layout",
+  "name": "Expression-backed offset and condition",
+  "fields": [
+    { "id": "flags", "name": "Flags and segment", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+    { "id": "stride", "name": "Segment stride", "at": 1, "kind": { "type": "scalar", "dtype": "u8" } },
+    {
+      "id": "optional",
+      "name": "Optional value",
+      "at": 2,
+      "when": {
+        "at": 0,
+        "dtype": "u8",
+        "expr": "$raw & $mask",
+        "sources": { "mask": { "at": 3, "dtype": "u8" } },
+        "equals": 128
+      },
+      "kind": { "type": "scalar", "dtype": "u8" }
+    },
+    { "id": "mask", "name": "Optional mask", "at": 3, "kind": { "type": "scalar", "dtype": "u8" } },
+    {
+      "id": "payload",
+      "name": "Pointed payload",
+      "at": 0,
+      "at_from": {
+        "at": 0,
+        "dtype": "u8",
+        "base": "document",
+        "expr": "($raw & 15) * $stride + 2",
+        "sources": { "stride": { "at": 1, "dtype": "u8" } }
+      },
+      "kind": { "type": "bytes", "length": 1, "display": "hex" }
+    }
+  ]
+}

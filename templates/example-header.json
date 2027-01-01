@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "example.header",
+  "name": "Example Header",
+  "matchers": [
+    { "type": "extension", "extension": ".fob" },
+    { "type": "magic", "offset": 0, "hex": "464F4249" }
+  ],
+  "fields": [
+    {
+      "id": "header",
+      "name": "Header",
+      "at": 0,
+      "kind": {
+        "type": "struct",
+        "size": 16,
+        "fields": [
+          { "id": "magic", "name": "Magic", "at": 0, "description": "Four-byte file signature.", "kind": { "type": "bytes", "length": 4, "display": "ascii" } },
+          { "id": "version", "name": "Version", "at": 4, "description": "Format version stored in little-endian order.", "kind": { "type": "scalar", "dtype": "u16le" } },
+          { "id": "flags", "name": "Flags", "at": 6, "description": "Header state flags.", "enum": { "0": "None", "1": "Ready" }, "kind": { "type": "scalar", "dtype": "u16be" } },
+          {
+            "id": "pairs",
+            "name": "Value pairs",
+            "at": 8,
+            "kind": {
+              "type": "repeat",
+              "count": 2,
+              "stride": 4,
+              "item": {
+                "id": "pair",
+                "name": "Pair",
+                "at": 0,
+                "kind": {
+                  "type": "struct",
+                  "size": 4,
+                  "fields": [
+                    { "id": "left", "name": "Left", "at": 0, "kind": { "type": "scalar", "dtype": "u16le" } },
+                    { "id": "right", "name": "Right", "at": 2, "kind": { "type": "scalar", "dtype": "u16le" } }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

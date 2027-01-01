@@ -1,0 +1,30 @@
+// Consecutive variable records: a local packed flag chooses the layout;
+// one arm uses a count captured from a previously parsed outer record.
+typedef struct { uchar count; } Header;
+
+typedef struct {
+    uchar kind;
+    uchar long_form : 1;
+    uchar reserved : 7;
+    if (long_form) {
+        uchar body[header.count];
+        ushort code;
+    } else {
+        switch (kind) {
+            case 7: uint value; break;
+            default: uchar fallback; break;
+        }
+    }
+    ushort tail;
+} Packet <optimize=false, read=DescribePacket>;
+
+string DescribePacket(Packet &p) {
+    string text;
+    SPrintf(text, "%u/%u", p.kind, p.tail);
+    return text;
+}
+
+BigEndian();
+Header header;
+Packet packets[2];
+ushort trailer;

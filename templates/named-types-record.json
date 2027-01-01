@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "example.named_types_record",
+  "name": "Reusable named scalar record",
+  "types": {
+    "Count": { "kind": "alias", "target": "u16be" },
+    "ResultCode": { "kind": "alias", "target": "State" },
+    "State": {
+      "kind": "enum", "storage": "i16le",
+      "members": { "Error": "-1", "Idle": "0", "Ready": "1" }
+    }
+  },
+  "definitions": {
+    "record": [
+      { "id": "state", "name": "State", "at": 0, "kind": { "type": "named_scalar", "name": "ResultCode" } },
+      { "id": "count", "name": "Count", "at": 0, "kind": { "type": "named_scalar", "name": "Count" } }
+    ]
+  },
+  "fields": [
+    { "id": "record", "name": "Record", "at": 0, "kind": { "type": "use", "definition": "record", "layout": "sequence" } }
+  ]
+}

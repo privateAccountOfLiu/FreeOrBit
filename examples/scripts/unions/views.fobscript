@@ -1,0 +1,26 @@
+layout Raw width
+  field_bytes bytes $width
+endlayout
+
+layout Text width
+  field_utf8 name $width
+endlayout
+
+layout Lead width
+  if_gt $width 0
+    field first u8
+  endif
+endlayout
+
+union_layout Payload width
+  view raw Raw $width
+  view text Text $width
+  view lead Lead $width
+endunion_layout
+
+layout Record
+  field length_ascii u8
+  let width $length_ascii - 48
+  field_layout payload Payload $width
+  field trailer u8
+endlayout

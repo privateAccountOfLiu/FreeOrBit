@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "example.guarded_records",
+  "name": "Guarded expression-driven records",
+  "fields": [
+    {
+      "id": "records", "name": "Records", "at": 0,
+      "kind": {
+        "type": "layout_array", "count": 2,
+        "program": {
+          "source": "layout Record maximum\nfield_ascii length_text 1\nlet count u64($length_text)\nassert_value $count <= $maximum\nlet index 0\narray values\nwhile $index < $count\nfield byte u8\nlet index $index + 1\nendwhile\nendarray\nendlayout\n",
+          "layout": "Record",
+          "arguments": [{"type":"unsigned", "value":8}]
+        }
+      }
+    }
+  ]
+}

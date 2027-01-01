@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "example.expression_source",
+  "name": "Expression-backed payload length",
+  "fields": [
+    {
+      "id": "packet",
+      "name": "Packet",
+      "at": 0,
+      "kind": {
+        "type": "struct",
+        "fields": [
+          { "id": "flags", "name": "Flags and unit count", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+          { "id": "unit_width", "name": "Unit width", "at": 1, "kind": { "type": "scalar", "dtype": "u8" } },
+          {
+            "id": "payload",
+            "name": "Payload",
+            "at": 2,
+            "kind": {
+              "type": "bytes",
+              "length": 64,
+              "display": "hex",
+              "length_from": {
+                "at": 0,
+                "dtype": "u8",
+                "expr": "($raw & 15) * $width",
+                "sources": { "width": { "at": 1, "dtype": "u8" } }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

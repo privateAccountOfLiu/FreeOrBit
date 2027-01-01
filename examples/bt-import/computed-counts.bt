@@ -1,0 +1,19 @@
+// Header inputs are decoded once; their byte order is independent of the body.
+typedef struct {
+    ushort width;
+    short height;
+    ubyte channels:3;
+    ubyte reserved:5;
+} Shape;
+typedef struct { ubyte tag; ushort value; } Pixel <read=PixelText>;
+string PixelText(Pixel &p) {
+    string text;
+    SPrintf(text, "%02X:%04X", p.tag, p.value);
+    return text;
+}
+BigEndian();
+Shape header;
+LittleEndian();
+Pixel pixels[(header.width * header.height * header.channels + 7) >> 3];
+ubyte remaining[FileSize() - sizeof(Shape) - sizeof(Pixel) * ((header.width * header.height * header.channels + 7) >> 3) - 1];
+ubyte trailer;

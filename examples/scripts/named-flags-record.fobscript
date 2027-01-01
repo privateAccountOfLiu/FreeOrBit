@@ -1,0 +1,26 @@
+# Synthetic input: 83 00 12 34. The 0x80 bit is deliberately unknown.
+typedef Access Permissions
+flags Permissions u16le
+member None 0
+member Read
+member Write
+member ReadWrite 3
+member Execute
+endflags
+record_type HeaderType
+member access Access
+member count u16be
+endrecord
+function describe access
+return flag_info("Access",$access)
+endfunction
+let header read_typed HeaderType
+call info describe $header.access
+seek 0
+struct Header
+field access Access
+field count u16be
+endstruct
+publish_value info $info
+# Optional overlay edit, retaining unknown bits and producing one Undo on Apply:
+# write_typed Access 0 $header.access | $Permissions.Execute

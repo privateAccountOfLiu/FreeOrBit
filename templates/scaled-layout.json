@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "id": "example.scaled-layout",
+  "name": "Scaled offsets and lengths",
+  "fields": [
+    {
+      "id": "word_count",
+      "name": "Payload words",
+      "at": 0,
+      "kind": { "type": "scalar", "dtype": "u8" }
+    },
+    {
+      "id": "block_index",
+      "name": "Block index",
+      "at": 1,
+      "kind": { "type": "scalar", "dtype": "u8" }
+    },
+    {
+      "id": "payload",
+      "name": "Word payload",
+      "description": "The byte length is the count at offset 0 multiplied by two; 32 is the hard maximum.",
+      "at": 20,
+      "kind": {
+        "type": "bytes",
+        "length": 32,
+        "display": "hex",
+        "length_from": { "at": 0, "dtype": "u8", "scale": 2 }
+      }
+    },
+    {
+      "id": "records",
+      "name": "Records",
+      "at": 8,
+      "kind": {
+        "type": "repeat",
+        "count": 8,
+        "stride": 2,
+        "count_from": { "at": 0, "dtype": "u8", "add": 1 },
+        "item": {
+          "id": "value",
+          "name": "Value",
+          "at": 1,
+          "kind": { "type": "scalar", "dtype": "u8" }
+        }
+      }
+    },
+    {
+      "id": "block_value",
+      "name": "Block value",
+      "description": "The block index at offset 1 addresses 16-byte blocks, then skips the 4-byte block header.",
+      "at": 0,
+      "at_from": { "at": 1, "dtype": "u8", "base": "document", "scale": 16, "add": 4 },
+      "kind": { "type": "scalar", "dtype": "u32le" }
+    }
+  ]
+}

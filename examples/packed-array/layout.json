@@ -1,0 +1,11 @@
+{
+  "types": {
+    "Word": {
+      "kind": "record",
+      "fields": [{ "name": "value", "type": "u16le" }]
+    }
+  },
+  "element": "Word",
+  "offset": 0,
+  "count": 4096
+}

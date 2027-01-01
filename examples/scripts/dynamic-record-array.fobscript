@@ -1,0 +1,23 @@
+# Runtime-sized packed records, not a built-in application format.
+# Fixture: 02 64 00 01 0A 00 C8 00 03 14 00
+flags Access u8
+member Read 1
+member Write 2
+endflags
+array_type BytePair u8 2
+union_type Payload
+member count u16le
+member bytes BytePair
+endunion
+record_type Entry
+member code u16le
+member access Access
+member payload Payload
+endrecord
+
+struct packet
+field count u8
+field_array entries Entry $count
+endstruct
+publish_value codes [$entries[0].code, $entries[1].code]
+publish_value first_payload $entries[0].payload

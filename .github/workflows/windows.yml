@@ -1,0 +1,74 @@
+name: Windows quality gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-build-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Test workspace
+        run: cargo test --workspace --all-targets
+
+      - name: Strict Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Build distributable
+        env:
+          CARGO_TARGET_DIR: dist
+        run: cargo build -p freeorbit --release
+
+      - name: GUI startup smoke
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/smoke-gui.ps1
+
+      - name: Build integration examples
+        env:
+          CARGO_TARGET_DIR: dist
+        run: cargo build -p freeorbit-core --example analysis_host --example import_bt_template --example mcp_stdio --release
+
+      - name: Analysis host protocol smoke
+        shell: pwsh
+        run: ./scripts/smoke-analysis-host.ps1
+
+      - name: Binary Template migration smoke
+        shell: pwsh
+        run: ./scripts/smoke-bt-import.ps1
+
+      - name: MCP stdio smoke
+        shell: pwsh
+        run: ./scripts/smoke-mcp-stdio.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeorbit-windows-x64
+          path: dist/release/freeorbit.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeorbit-analysis-host-windows-x64
+          path: dist/release/examples/analysis_host.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freeorbit-mcp-stdio-windows-x64
+          path: dist/release/examples/mcp_stdio.exe
+          if-no-files-found: error

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "example.bitfield_header",
+  "name": "Bitfield Header",
+  "matchers": [],
+  "fields": [
+    {
+      "id": "flags",
+      "name": "Flags",
+      "at": 0,
+      "description": "A 16-bit little-endian word subdivided into named fields.",
+      "kind": {
+        "type": "bitfield",
+        "dtype": "u16le",
+        "slices": [
+          { "id": "enabled", "name": "Enabled", "lsb": 0, "width": 1 },
+          { "id": "mode", "name": "Mode", "lsb": 1, "width": 3,
+            "enum": { "0": "Idle", "5": "Streaming" } },
+          { "id": "priority", "name": "Priority", "lsb": 8, "width": 4,
+            "description": "Priority encoded in bits 8 through 11." }
+        ]
+      }
+    }
+  ]
+}

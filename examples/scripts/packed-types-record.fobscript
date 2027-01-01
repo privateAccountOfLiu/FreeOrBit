@@ -1,0 +1,22 @@
+# Synthetic six-byte input: 12 34 FF AB CD 01. No format-specific host code.
+typedef Packet Rows
+array_type Rows Entry 2
+record_type Entry
+member id u16be
+member state State
+endrecord
+enum State i8
+member Error -1
+member Ready 1
+endenum
+function summarize rows
+return {count:len($rows),first_id:$rows[0].id,last_state:$rows[1].state}
+endfunction
+let rows read_typed Packet
+let width sizeof("Packet")
+call summary summarize $rows
+publish_value packet $rows
+publish_value summary $summary
+message Shared packed layout: 2 entries, 6 bytes
+# Optional edit preview (one Undo on Apply):
+# write_typed Packet 0 set($rows,0,set($rows[0],"state",$State.Ready))

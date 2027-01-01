@@ -1,0 +1,13 @@
+# Synthetic bytes: 01 02 03. Two libraries use the same Header/read_record names.
+import "lib/little.fobscript" as Little
+import "lib/big.fobscript" as Big
+seek 0
+call little Little::read_record
+seek 0
+call big Big::read_record
+publish_value little $little
+publish_value big $big
+message_value "Little=" + text($little.code) + ", Big=" + text($big.code)
+# Both Header types and the two Shared namespaces remain distinct.
+let little_width sizeof("Little::Header")
+let big_width sizeof("Big::Header")

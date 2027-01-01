@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "example.layout_nested_array",
+  "name": "Length-delimited packet with deferred records",
+  "fields": [
+    {
+      "id": "frame", "name": "Frame", "at": 0,
+      "kind": {
+        "type": "struct", "size": 10,
+        "fields": [
+          {
+            "id": "packet", "name": "Packet", "at": 0,
+            "kind": {
+              "type": "sequence",
+              "fields": [
+                {
+                  "id": "records", "name": "Records", "at": 1,
+                  "description": "The ASCII length at the packet origin reserves the record storage. Padding stays outside record decoding.",
+                  "kind": {
+                    "type": "layout_array", "count": 2, "span": 8,
+                    "span_from": { "at": 0, "dtype": "u8", "expr": "$raw - 48" },
+                    "program": {
+                      "source": "layout Row width\n  field_utf8 payload $width\n  field next_ascii u8\nendlayout\n\nfunction Next state item index\n  return $item.next_ascii - 48\nendfunction\n",
+                      "layout": "Row",
+                      "carry": { "initial": { "type": "unsigned", "value": 1 }, "reducer": "Next" }
+                    }
+                  }
+                },
+                { "id": "trailer", "name": "Trailer", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } }
+              ]
+            }
+          },
+          { "id": "marker", "name": "Frame marker", "at": 9, "kind": { "type": "scalar", "dtype": "u8" } }
+        ]
+      }
+    }
+  ]
+}

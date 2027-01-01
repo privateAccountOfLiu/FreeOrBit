@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "named-flags-record",
+  "name": "Shared named flags example",
+  "types": {
+    "Permissions": { "kind": "flags", "storage": "u16le", "members": {
+      "None": "0", "Read": "1", "Write": "2", "ReadWrite": "3", "Execute": "4"
+    } },
+    "Access": { "kind": "alias", "target": "Permissions" },
+    "HeaderType": { "kind": "record", "fields": [
+      { "name": "access", "type": "Access" },
+      { "name": "count", "type": "u16be" }
+    ] }
+  },
+  "fields": [
+    { "id": "header", "name": "Header", "at": 0, "kind": { "type": "named", "name": "HeaderType" } }
+  ]
+}

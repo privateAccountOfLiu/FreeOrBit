@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "example.paged_words",
+  "name": "On-demand word array",
+  "types": {
+    "Word": { "kind": "record", "fields": [{ "name": "value", "type": "u16le" }] }
+  },
+  "fields": [
+    {
+      "id": "words", "name": "Words", "at": 0,
+      "description": "4096 words, parsed one bounded page at a time. Input must contain at least 8192 bytes.",
+      "kind": { "type": "paged_array", "element": "Word", "count": 4096 }
+    }
+  ]
+}

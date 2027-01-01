@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "id": "import.bt.scalar_display",
+  "name": "scalar-display",
+  "matchers": [],
+  "types": {
+    "Bt_display_0": {
+      "kind": "presented",
+      "target": "i32le",
+      "presentation": {
+        "scalar": true,
+        "value": [
+          {
+            "kind": "number",
+            "field": "raw",
+            "expr": "2 * $raw",
+            "options": {
+              "format": "signed_decimal",
+              "width": 0,
+              "precision": null,
+              "zero_pad": false,
+              "integer_bits": 32
+            }
+          },
+          {
+            "kind": "literal",
+            "text": " bytes"
+          }
+        ]
+      }
+    }
+  },
+  "fields": [
+    {
+      "id": "layout",
+      "name": "layout",
+      "at": 0,
+      "enum": {},
+      "kind": {
+        "type": "sequence",
+        "fields": [
+          {
+            "id": "length",
+            "name": "length",
+            "at": 0,
+            "presentation": {
+              "scalar": true,
+              "value": [
+                {
+                  "kind": "number",
+                  "field": "raw",
+                  "expr": "2 * $raw",
+                  "options": {
+                    "format": "signed_decimal",
+                    "width": 0,
+                    "precision": null,
+                    "zero_pad": false,
+                    "integer_bits": 32
+                  }
+                },
+                {
+                  "kind": "literal",
+                  "text": " bytes"
+                }
+              ]
+            },
+            "enum": {},
+            "kind": {
+              "type": "named",
+              "name": "Bt_display_0"
+            }
+          },
+          {
+            "id": "divisor",
+            "name": "divisor",
+            "at": 0,
+            "presentation": {
+              "scalar": true,
+              "value": [
+                {
+                  "kind": "number",
+                  "field": "raw",
+                  "expr": "$raw != 0 ? 100 / $raw : 0",
+                  "options": {
+                    "format": "unsigned_decimal",
+                    "width": 0,
+                    "precision": null,
+                    "zero_pad": false,
+                    "integer_bits": 32
+                  }
+                }
+              ]
+            },
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u32le"
+            }
+          },
+          {
+            "id": "state",
+            "name": "state",
+            "at": 0,
+            "presentation": {
+              "scalar": true,
+              "value": [
+                {
+                  "kind": "choice",
+                  "cases": [
+                    {
+                      "field": "raw",
+                      "equals": 0,
+                      "text": "idle"
+                    },
+                    {
+                      "field": "raw",
+                      "equals": 1,
+                      "text": "ready"
+                    }
+                  ],
+                  "fallback": "other"
+                }
+              ]
+            },
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          },
+          {
+            "id": "ratio",
+            "name": "ratio",
+            "at": 0,
+            "presentation": {
+              "scalar": true,
+              "value": [
+                {
+                  "kind": "number",
+                  "field": "raw",
+                  "options": {
+                    "format": "fixed_float",
+                    "width": 0,
+                    "precision": 2,
+                    "zero_pad": false,
+                    "integer_bits": 64
+                  }
+                }
+              ]
+            },
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "f32le"
+            }
+          },
+          {
+            "id": "rows",
+            "name": "rows",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "paged_array",
+              "element": "Bt_display_0",
+              "count": 2,
+              "count_from": null
+            }
+          },
+          {
+            "id": "marker",
+            "name": "marker",
+            "at": 0,
+            "enum": {},
+            "kind": {
+              "type": "scalar",
+              "dtype": "u8"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

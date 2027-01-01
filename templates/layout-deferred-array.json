@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "example.layout_deferred_array",
+  "name": "Packet whose trailer follows executable records",
+  "fields": [
+    {
+      "id": "frame", "name": "Frame", "at": 0,
+      "kind": {
+        "type": "struct", "size": 7,
+        "fields": [
+          {
+            "id": "packet", "name": "Packet", "at": 0,
+            "kind": {
+              "type": "sequence",
+              "fields": [
+                {
+                  "id": "records", "name": "Records", "at": 0,
+                  "description": "The record count is known, but the trailer offset depends on the decoded record sizes.",
+                  "kind": {
+                    "type": "layout_array", "count": 2,
+                    "program": {
+                      "source": "layout Row width\n  field_utf8 payload $width\n  field next_ascii u8\nendlayout\n\nfunction Next state item index\n  return $item.next_ascii - 48\nendfunction\n",
+                      "layout": "Row",
+                      "carry": { "initial": { "type": "unsigned", "value": 1 }, "reducer": "Next" }
+                    }
+                  }
+                },
+                { "id": "trailer", "name": "Trailer", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    { "id": "marker", "name": "Independent marker", "at": 7, "kind": { "type": "scalar", "dtype": "u8" } }
+  ]
+}

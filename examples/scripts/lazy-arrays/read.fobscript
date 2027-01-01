@@ -1,0 +1,15 @@
+# The array declaration does not read a record. Each row begins with an
+# ASCII length digit; all record IO is bounded to the first nine bytes.
+layout Row index
+  field length_ascii u8
+  field_utf8 text ($length_ascii - 48)
+endlayout
+
+layout_view_indexed records Row 0 3 9
+let count array_count records
+field_item last records 2
+let extent array_extent records
+let first read_item records 0
+packed_view trailing u8 $extent 1
+field_item trailer trailing 0
+publish_value first_text $first.text

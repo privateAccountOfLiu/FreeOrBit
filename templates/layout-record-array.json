@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "example.layout_records",
+  "name": "On-demand variable-size records",
+  "fields": [
+    {
+      "id": "records", "name": "Variable records", "at": 0,
+      "description": "External example for examples/layout-array/data.txt. Each record starts with an ASCII digit length; odd indexes include a flag. Expand to index/load, or use Pages to seek. Records are read-only.",
+      "kind": {
+        "type": "layout_array", "count": 8,
+        "program": {
+          "source": "layout Entry index version\nfield length_ascii u8\nlet n $length_ascii - 48\nfield_utf8 name $n\nif_ge $version 2\nif_eq ($index%2) 1\nfield flag u8\nendif\nendif\nendlayout\n",
+          "layout": "Entry", "index_argument": true,
+          "arguments": [{ "type": "unsigned", "value": 2 }]
+        }
+      }
+    }
+  ]
+}

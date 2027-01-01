@@ -1,0 +1,5 @@
+# Fixture: 02 03 4F 6E 65 01 64 00 03 54 77 6F 00
+import "lib/records.fobscript" as Wire
+field_layout packet Wire::Packet 2
+publish_value names [$packet.entries[0].name, $packet.entries[1].name]
+publish_value first_code $packet.entries[0].code

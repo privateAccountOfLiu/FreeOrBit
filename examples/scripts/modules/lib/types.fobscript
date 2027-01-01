@@ -1,0 +1,7 @@
+# Shared declarations only. There are no import-time operations.
+typedef RecordCount u16be
+enum RecordState i16le
+member Error -1
+member Idle
+member Ready
+endenum

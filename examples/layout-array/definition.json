@@ -1,0 +1,8 @@
+{
+  "source": "layout Entry index version\nfield length_ascii u8\nlet n $length_ascii - 48\nfield_utf8 name $n\nif_ge $version 2\nif_eq ($index%2) 1\nfield flag u8\nendif\nendif\nendlayout",
+  "layout": "Entry",
+  "index_argument": true,
+  "arguments": [{ "type": "unsigned", "value": 2 }],
+  "offset": 0,
+  "count": 8
+}

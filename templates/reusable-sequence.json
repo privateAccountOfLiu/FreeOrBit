@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "example.reusable_sequence",
+  "name": "Reusable variable-length records",
+  "definitions": {
+    "record": [
+      { "id": "label", "name": "Label", "at": 0, "kind": { "type": "cstring", "max_bytes": 4, "display": "ascii" } },
+      { "id": "code", "name": "Code", "at": 0, "kind": { "type": "scalar", "dtype": "u16le" } }
+    ]
+  },
+  "fields": [
+    {
+      "id": "records",
+      "name": "Records",
+      "at": 0,
+      "kind": {
+        "type": "counted_repeat",
+        "max_count": 2,
+        "count_dtype": "u8",
+        "item": {
+          "id": "record",
+          "name": "Record",
+          "at": 0,
+          "kind": { "type": "use", "definition": "record", "layout": "sequence" }
+        }
+      }
+    }
+  ]
+}

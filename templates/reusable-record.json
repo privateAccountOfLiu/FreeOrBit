@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "example.reusable_record",
+  "name": "Reusable records",
+  "definitions": {
+    "record": [
+      { "id": "tag", "name": "Tag", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+      { "id": "value", "name": "Value", "at": 1, "kind": { "type": "scalar", "dtype": "u16le" } }
+    ]
+  },
+  "fields": [
+    {
+      "id": "records",
+      "name": "Records",
+      "at": 0,
+      "kind": {
+        "type": "repeat",
+        "count": 3,
+        "item": {
+          "id": "record",
+          "name": "Record",
+          "at": 0,
+          "kind": { "type": "use", "definition": "record" }
+        }
+      }
+    }
+  ]
+}

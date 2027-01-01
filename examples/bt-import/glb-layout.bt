@@ -1,0 +1,25 @@
+// Original layout-only example based on the Khronos glTF 2.0 specification.
+// Does not validate the format, interpret JSON, or invoke display callbacks.
+LittleEndian();
+
+enum <uint> ChunkKind {
+    Json = 0x4E4F534A,
+    Binary = 0x004E4942
+};
+
+struct Header {
+    uint magic <format=hex>;
+    uint version;
+    uint total_length;
+};
+
+struct Chunk {
+    uint length;
+    ChunkKind kind <name="Chunk type">;
+    uchar payload[length] <name="Chunk bytes">;
+};
+
+Header header;
+while (!FEof()) {
+    Chunk chunk;
+}

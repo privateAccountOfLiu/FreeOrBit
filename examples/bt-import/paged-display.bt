@@ -1,0 +1,25 @@
+typedef struct {
+    float x;
+    float y;
+} Vector <read=VectorText, comment=VectorNote>;
+
+string VectorText(Vector &v) {
+    string result;
+    SPrintf(result, "%.2f/%.2f", v.x, v.y);
+    return result;
+}
+string VectorNote(Vector &v) { return "Position"; }
+
+typedef struct {
+    Vector origin;
+    uchar tag;
+} Row <read=RowText>;
+string RowText(Row &r) {
+    string result;
+    SPrintf(result, "row %u", r.tag);
+    return result;
+}
+
+BigEndian();
+Row single;
+Row rows[2];

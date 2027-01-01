@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>FreeOrBit</title>
+  <!-- Optical size for the menu bar. Omit lettering that would be under two pixels. -->
+  <path fill="#000" d="M25.95 17.39 A12.5 12.5 0 1 1 18.98 5.06 L17.12 8.88 A8.25 8.25 0 1 0 21.72 17.02 Z"/>
+  <path transform="translate(13.5 16.3) rotate(-32)" d="M5 -1.65 H13 V-4.55 L20 0 13 4.55 V1.65 H5 Z"
+        fill="#000" stroke="#000" stroke-linejoin="round" stroke-width=".65"/>
+</svg>

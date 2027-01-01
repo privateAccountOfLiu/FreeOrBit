@@ -1,0 +1,4 @@
+import "views.fobscript" as Wire
+field_layout first Wire::Record
+field_layout second Wire::Record
+publish_value label $first.payload.text.name

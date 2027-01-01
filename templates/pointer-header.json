@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "example.pointer",
+  "name": "Pointer Header",
+  "fields": [
+    {
+      "id": "header",
+      "name": "Header",
+      "at": 0,
+      "kind": {
+        "type": "struct",
+        "size": 8,
+        "fields": [
+          { "id": "payload_offset", "name": "Payload offset", "at": 0, "kind": { "type": "scalar", "dtype": "u32le" } },
+          {
+            "id": "payload",
+            "name": "Payload",
+            "at": 0,
+            "at_from": { "at": 0, "dtype": "u32le", "base": "document" },
+            "kind": { "type": "bytes", "length": 4, "display": "hex" }
+          }
+        ]
+      }
+    }
+  ]
+}

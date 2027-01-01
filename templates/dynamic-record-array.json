@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "example.dynamic_record_array",
+  "name": "Runtime-sized packed record array",
+  "types": {
+    "Access": { "kind": "flags", "storage": "u8", "members": { "Read": "1", "Write": "2" } },
+    "BytePair": { "kind": "array", "element": "u8", "count": 2 },
+    "Payload": { "kind": "union", "fields": [
+      { "name": "count", "type": "u16le" },
+      { "name": "bytes", "type": "BytePair" }
+    ] },
+    "Entry": { "kind": "record", "fields": [
+      { "name": "code", "type": "u16le" },
+      { "name": "access", "type": "Access" },
+      { "name": "payload", "type": "Payload" }
+    ] }
+  },
+  "fields": [
+    { "id": "count", "name": "Count", "at": 0, "kind": { "type": "scalar", "dtype": "u8" } },
+    { "id": "entries", "name": "Entries", "at": 0, "kind": {
+      "type": "counted_repeat", "max_count": 2, "count_dtype": "u8",
+      "item": { "id": "entry", "name": "Entry", "at": 0, "kind": { "type": "named", "name": "Entry" } }
+    } }
+  ]
+}

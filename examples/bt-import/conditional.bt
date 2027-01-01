@@ -1,0 +1,17 @@
+// Synthetic packet with a short legacy payload and a wider modern one.
+BigEndian();
+uchar version;
+
+if (version >= 50) {
+    ushort words[2];
+} else {
+    uchar legacy[2];
+}
+
+switch (version) {
+    case 50: uchar flag; break;
+    case 51: ushort wide; break;
+    default: uchar legacy_tag;
+}
+
+ushort trailer;
